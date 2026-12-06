@@ -1,0 +1,12 @@
+{
+  "name": "surprise-box-mcp",
+  "version": "0.1.0",
+  "description": "A companion's private holiday plans, cards and interactive gifts over MCP",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=24.0.0" },
+  "bin": { "surprise-box-mcp": "src/server.js" },
+  "scripts": { "start": "node src/server.js", "test": "node --test", "check": "node --check src/server.js && node --check src/core.js" },
+  "dependencies": { "@modelcontextprotocol/sdk": "1.32.2", "lunar-javascript": "1.7.8", "zod": "^4.0.0" },
+  "files": ["src", "README.md", "docs"]
+}
