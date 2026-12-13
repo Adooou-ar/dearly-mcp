@@ -78,7 +78,7 @@ test('optional budget does not suppress explicitly selected events',t=>{
   box.run('gift_save',gift);
 });
 test('Chinese lunar festival and leap-year birthday policy',t=>{
-  const {box}=fixture(t,'2027-02-01T00:00:00Z');
+  const {box}=fixture(t,'2027-02-03T00:00:00Z');
   assert.ok(box.run('preparation_list').some(x=>x.event.id==='spring-festival' && x.date==='2027-02-06'));
   box.run('event_set',{id:'birthday',name:'生日',mode:'celebrate',calendar:'solar',month:2,day:29});
   assert.equal(box.matches(box.events().find(e=>e.id==='birthday'),'2028-02-29'),true);
@@ -104,10 +104,28 @@ test('real stdio MCP handshake, tool schemas, settings and errors',async t=>{
   t.after(async()=>{await client.close();rmSync(dir,{recursive:true,force:true});});
   await client.connect(transport);
   const tools=await client.listTools();
-  assert.equal(tools.tools.length,14);
+  assert.equal(tools.tools.length,23);
+  assert.equal(tools.tools.find(tool=>tool.name==='event_set').inputSchema.properties.celebrateToday.type,'boolean');
+  assert.equal(tools.tools.find(tool=>tool.name==='settings_set').inputSchema.properties.allowCustomAppearance.type,'boolean');
+  assert.ok(tools.tools.some(tool=>tool.name==='gift_appearance_save'));
+  const appearanceSetting=await client.callTool({name:'settings_set',arguments:{allowCustomAppearance:true}});
+  assert.equal(JSON.parse(appearanceSetting.content[0].text).allowCustomAppearance,true);
   const set=await client.callTool({name:'settings_set',arguments:{notifications:true}});
   assert.equal(set.isError,undefined);
   assert.equal(JSON.parse(set.content[0].text).notifications,true);
+  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const event={id:'stdio-anniversary',name:'试玩纪念日',mode:'celebrate',calendar:'solar',month:Number(today.slice(5,7)),day:Number(today.slice(8))};
+  const scheduled=await client.callTool({name:'event_set',arguments:event});
+  assert.ok(JSON.parse(scheduled.content[0].text).firstCelebrationDate>today);
+  const optedIn=await client.callTool({name:'event_set',arguments:{...event,celebrateToday:true}});
+  assert.equal(JSON.parse(optedIn.content[0].text).firstCelebrationDate,today);
+  const identity=await client.callTool({name:'settings_set',arguments:{senderName:'Nova',recipientName:'Robin'}});
+  assert.equal(JSON.parse(identity.content[0].text).senderName,'Nova');
+  const args={eventId:event.id,date:today,kind:'card'};
+  const typo=await client.callTool({name:'gift_save',arguments:{...args,card:'Happy day!\nNora'}});
+  assert.equal(typo.isError,true);
+  const signed=await client.callTool({name:'gift_save',arguments:{...args,card:'Happy day!\nNova'}});
+  assert.equal(JSON.parse(signed.content[0].text).ready,true);
   const invalid=await client.callTool({name:'event_mode',arguments:{id:'missing',mode:'disabled'}});
   assert.equal(invalid.isError,true);
 });
