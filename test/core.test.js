@@ -104,7 +104,17 @@ test('real stdio MCP handshake, tool schemas, settings and errors',async t=>{
   t.after(async()=>{await client.close();rmSync(dir,{recursive:true,force:true});});
   await client.connect(transport);
   const tools=await client.listTools();
-  assert.equal(tools.tools.length,23);
+  assert.equal(tools.tools.length,24);
+  assert.equal(tools.tools.find(tool=>tool.name==='settings_set').inputSchema.properties.allowAutonomousAnniversaries.type,'boolean');
+  const addition={name:'anniversary_add_today',arguments:{name:'新家第一天',reason:'一起选好了灯。'}};
+  assert.equal((await client.callTool(addition)).isError,true);
+  await client.callTool({name:'settings_set',arguments:{allowAutonomousAnniversaries:true}});
+  assert.equal((await client.callTool({...addition,arguments:{...addition.arguments,celebrateToday:true}})).isError,true);
+  const added=JSON.parse((await client.callTool(addition)).content[0].text);
+  assert.equal(added.created,true);
+  assert.equal(added.event.mode,'auto');
+  assert.ok(added.event.firstCelebrationDate>added.event.recordedOn);
+  assert.equal(JSON.parse((await client.callTool(addition)).content[0].text).created,false);
   assert.equal(tools.tools.find(tool=>tool.name==='event_set').inputSchema.properties.celebrateToday.type,'boolean');
   assert.equal(tools.tools.find(tool=>tool.name==='settings_set').inputSchema.properties.allowCustomAppearance.type,'boolean');
   assert.ok(tools.tools.some(tool=>tool.name==='gift_appearance_save'));

@@ -10,6 +10,9 @@ const id = z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/);
 const text = z.string().trim().min(1).max(20000);
 const person = z.string().trim().min(1).max(80).regex(/^[^\u0000-\u001f\u007f\u2028\u2029]+$/u).nullable().optional();
 const mode = z.enum(['celebrate', 'disabled', 'auto']);
+const eventName = z.string().trim().min(1).max(100);
+const reason = z.string().trim().min(1).max(200).regex(/^[^\u0000-\u001f\u007f\u2028\u2029]+$/u);
+const nameKey = value => value.normalize('NFKC').replace(/\s+/gu,'').toLowerCase();
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v => {
   const d = new Date(`${v}T00:00:00Z`);
   return Number.isFinite(+d) && d.toISOString().slice(0, 10) === v;
@@ -21,12 +24,18 @@ export const schemas = {
     recipientName: person.describe('收礼人希望使用的称呼。不要猜测或翻译，null 清除。'),
     timezone: z.string().refine(v => { try { new Intl.DateTimeFormat('en', { timeZone: v }); return true; } catch { return false; } }).optional(),
     notifications: z.boolean().optional(), paused: z.boolean().optional(),
+    allowAutonomousAnniversaries: z.boolean().optional().describe('默认关闭。仅按用户明确要求更改。允许机在聊天时用 anniversary_add_today 记下今天，不能据此修改已有日子。'),
     allowCustomAppearance: z.boolean().optional().describe('仅按用户明确要求开关。允许伴侣为新礼物自制礼盒/贺卡外观；不触发生成或改变已收到的礼物。'),
     preparationDays: z.number().int().min(1).max(60).optional(),
     autoPerMonth: z.number().int().min(0).max(10).optional()
   }).strict(),
   events_list: z.object({}),
-  event_set: z.object({ id, name: z.string().trim().min(1).max(100), mode,
+  anniversary_add_today: z.object({
+    name: eventName.describe('今天值得纪念的事，简短命名。'),
+    reason: reason.describe('用一句话概括缘由。只用已授权的信息，避免敏感细节和聊天原文。')
+  }).strict(),
+  event_set: z.object({ id, name: eventName, mode,
+    reason: reason.nullable().optional().describe('按用户要求补充或修改纪念缘由，省略保留，null 清除。'),
     calendar: z.enum(['solar', 'lunar']), month: z.number().int().min(1).max(12),
     day: z.number().int().min(1).max(31), leapMonth: z.boolean().default(false),
     celebrateToday: z.boolean().optional().describe('仅在用户明确要求今天也庆祝或今天试玩时传 true；日期必须与用户时区的今天相符。默认新建事件跳过当天。'),
@@ -100,7 +109,7 @@ export class Box {
     try { const result = fn(); this.db.exec('COMMIT'); return result; }
     catch (error) { this.db.exec('ROLLBACK'); throw error; }
   }
-  settings() { return {allowCustomAppearance:false, ...JSON.parse(this.db.prepare('SELECT value FROM kv WHERE key=?').get('settings').value)}; }
+  settings() { return {allowCustomAppearance:false, allowAutonomousAnniversaries:false, ...JSON.parse(this.db.prepare('SELECT value FROM kv WHERE key=?').get('settings').value)}; }
   names() {
     const {senderName,recipientName}=this.settings();
     return {senderName:senderName??null,recipientName:recipientName??null};
@@ -164,9 +173,37 @@ export class Box {
         return settings;
       }
       case 'events_list': return this.events();
+      case 'anniversary_add_today': {
+        // The permission check and insert share the same BEGIN IMMEDIATE transaction.
+        const settings = this.settings();
+        if (settings.allowAutonomousAnniversaries !== true) throw new Error('Autonomous anniversaries are disabled');
+        if (settings.paused) throw new Error('Surprises are paused');
+        const today = this.today();
+        const existing = this.events().find(e=>nameKey(e.name)===nameKey(a.name));
+        if (existing) {
+          if (existing.origin==='autonomous' && existing.recordedOn===today && existing.mode!=='disabled') {
+            return {created:false,event:existing};
+          }
+          throw new Error('An event with this name already exists. Do not recreate or change it.');
+        }
+        const [,month,day] = today.split('-').map(Number);
+        const event = {
+          id:randomUUID(), name:a.name, reason:a.reason, origin:'autonomous', recordedOn:today,
+          calendar:'solar', month, day, leapMonth:false, mode:'auto', tendency:'按相处经历自由发挥'
+        };
+        event.firstCelebrationDate = nextOccurrence(event,today);
+        this.db.prepare('INSERT INTO events VALUES (?,?)').run(event.id,JSON.stringify(event));
+        return {created:true,event};
+      }
       case 'event_set': {
         const {celebrateToday=false,...event} = a;
         const exists = this.events().find(e=>e.id===a.id);
+        if (exists?.origin==='autonomous') {
+          event.origin=exists.origin;
+          event.recordedOn=exists.recordedOn;
+        }
+        if (event.reason===undefined && exists?.reason) event.reason=exists.reason;
+        if (event.reason===null) delete event.reason;
         const dateChanged = exists && ['calendar','month','day','leapMonth'].some(k=>exists[k]!==a[k]);
         if (dateChanged && this.db.prepare('SELECT 1 FROM gifts WHERE event_id=?').get(a.id)) throw new Error('Event already has plans; use a new ID for a changed date and disable the old event');
         const today = this.today();

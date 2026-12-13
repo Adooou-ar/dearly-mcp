@@ -22,7 +22,7 @@ export function startHolidayPreparation(databasePath, prepareWithCompanion) {
         instructions: job.instructions,
         occasion: {
           eventId: job.eventId, date: job.date, timezone: job.timezone,
-          name: job.name, tendency: job.tendency, required: job.required,
+          name: job.name, reason: job.reason, tendency: job.tendency, required: job.required,
           senderName: job.senderName, recipientName: job.recipientName,
           hasPlan: job.hasPlan, allowCustomAppearance: job.allowCustomAppearance
         }
