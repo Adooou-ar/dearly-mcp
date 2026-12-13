@@ -53,16 +53,13 @@
 
 客户端已经连好小盒子的话，可以跳过本节。自行安装需要 **Node.js 24 或更新版本、npm、Git 和仓库读取权限**。
 
-### 1. 下载并运行离线演示
+### 1. 下载项目并安装依赖
 
 ```sh
 git clone https://github.com/Adooou-ar/surprise-box-mcp.git
 cd surprise-box-mcp
 npm ci
-npm run demo:schedule
 ```
-
-演示在内存中模拟 12 月 22 日准备、24 日保密、25 日领取。它使用固定示例，不调用模型、不发真实通知，也不会改动你的个人设置。演示结束后没有后台常驻。
 
 ### 2. 添加到客户端
 
@@ -93,7 +90,7 @@ npm run demo:schedule
 
 Windows 可以写成 `D:/tools/surprise-box-mcp/src/server.js` 和 `D:/private/surprise-box.sqlite`。未指定数据库时，默认使用用户目录下的 `.surprise-box/box.sqlite`。数据库请放在仓库外，一人一份。同一个人的聊天和预约进程要指向同一个文件。
 
-### 3. 重新连接并检查
+### 3. 在聊天里确认连接
 
 重连后，请 TA 查看小盒子的设置和节日列表，核对时区、提前天数、通知开关和节日安排。再试着记一个纪念日，看看首次庆祝日期对不对。能读取、也能保存，就说明聊天里的 MCP 连接可用了。后台预约需要单独验证。
 
@@ -143,7 +140,6 @@ TA 自己记的日子从下一个公历周年起可以选，和其他自选节�
 ## 开发者指南
 
 - [宿主接入](docs/INTEGRATION.md) · [预约、重启和失败恢复](docs/SCHEDULING.md) · [产品约定](docs/PRODUCT.md)
-- 用 `npm run demo:mobile` 离线演示从记下今天到下个周年点通知领贺卡的过程。演示用模拟时钟和内存数据库，不调用模型，也不会给手机发消息。见[通知接入与模拟范围](docs/INTEGRATION.md#主动通知)。
 - [制作工作坊](docs/WORKSHOP.md) · [创作指导](docs/CRAFT_GUIDE.md) · [外观协议](docs/APPEARANCE.md) · [可选 Skill](skills/surprise-gift-maker/SKILL.md)
 - 普通作品用 `gift_save`。复杂作品可先读 `workshop_guide`，存计划、素材、草稿，自检后用 `workshop_publish` 发布。文件导入需使用双方可访问的专用目录 `SURPRISE_BOX_FILES_DIR`，默认在数据库旁的 `files/`。未发布草稿无法领取。
 - 展示端需要把 HTML 当作不可信内容。使用隔离 iframe、限制网络和权限，不在聊天页直接执行。可选 `src/layout.js` 支持自适应、沉浸式和阅读式布局。
