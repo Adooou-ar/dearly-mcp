@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { present, boxCover } from '../src/present.js';
+import { appearancePresets } from '../src/appearance.js';
 import { Box } from '../src/core.js';
 import { Workshop } from '../src/workshop.js';
 
@@ -109,4 +112,117 @@ test('invalid artwork, unpaired boxes, no reading space and disabled events cann
   ]) assert.throws(()=>box.run('gift_appearance_save',{...key,appearance}));
   box.run('event_mode',{id:'christmas',mode:'disabled'});
   assert.throws(()=>box.run('gift_appearance_save',{...key,appearance:custom}),/disabled/);
+});
+
+test('all six preset packages are usable without custom permission and survive collection',t=>{
+  const variants={open:new Set(),cover:new Set(),paper:new Set(),bundle:new Set()};
+  for(const preset of appearancePresets) {
+    const {box}=setup(t);
+    box.run('gift_appearance_save',{...key,appearance:{preset}});
+    box.run('gift_save',{...gift,kind:'text',content:'private contents'});
+    const envelope=present(box);
+    assert.deepEqual(envelope.content[1],boxCover({preset}));
+    const skin=envelope._meta['surprise/packaging'];
+    assert.equal(skin.preset,preset);
+    assert.equal(Boolean(skin.steps),preset==='cream');
+    assert.equal(skin.motion,preset==='cream'?undefined:'hinge');
+    for(const [slot,items] of Object.entries(variants)){
+      assert.equal(Buffer.from(skin[slot],'base64').toString('ascii',8,12),'WEBP');
+      items.add(skin[slot]);
+    }
+    assert(!JSON.stringify(envelope).includes('private contents'));
+    assert(!JSON.stringify(envelope).includes(gift.card));
+    const {gift:claimed,token}=box.run('delivery_claim',{giftId:envelope.structuredContent.giftId});
+    box.run('delivery_ack',{giftId:claimed.id,token});
+    const restored=present(box,{collectionId:claimed.id});
+    assert.deepEqual(restored._meta,envelope._meta);
+    assert.deepEqual(restored.content[1],envelope.content[1]);
+  }
+  assert.deepEqual(Object.values(variants).map(items=>items.size),[6,6,6,1]);
+});
+// Exercise the real preview -> claim -> animation clock without a browser.
+// Record the actual poses requested by the shared timeline. A hinge-only
+// transition should fail even if the canvas still paints plenty of frames.
+test('all five themed boxes untie both loops before lifting, even after a stalled frame',async t=>{
+  const html=readFileSync(new URL('../src/gift.html',import.meta.url),'utf8');
+  const script=html.split('<script>')[1].split('const parcel=parcelView(')[0];
+  const elements=new Map();
+  const ctx={setTransform(){},clearRect(){},save(){},restore(){},transform(){},
+    translate(){},clip(){},beginPath(){},moveTo(){},lineTo(){},rect(){},drawImage(){},fillRect(){}};
+  const root={
+    querySelector(selector){
+      if(!elements.has(selector))elements.set(selector,{
+        style:{setProperty(){},removeProperty(){}},dataset:{},
+        classList:{toggle(){},contains(){return false}},
+        decode:async()=>{},focus(){},remove(){},getContext:()=>ctx
+      });
+      return elements.get(selector);
+    },
+    addEventListener(){},querySelectorAll:()=>[],style:{setProperty(){}}
+  };
+  let now=0;
+  const frames=[],poses=[];
+  const view=runInNewContext(script+`
+    const animate=playWrap;
+    playWrap=(...args)=>{frames.push(args[2]);animate(...args)};
+    ribbonPoses=(_,binding)=>pose=>{if(binding)poses.push(pose)};
+    parcelView;`,{
+    frames,poses,Path2D:class{lineTo(){} closePath(){}},document:{getElementById:()=>root},matchMedia:()=>({matches:false}),
+    ResizeObserver:class{observe(){}},requestAnimationFrame:callback=>callback(now+=810)
+  });
+  for(const preset of appearancePresets.filter(id=>id!=='cream')){
+    const {box}=setup(t);
+    box.run('gift_appearance_save',{...key,appearance:{preset}});
+    box.run('gift_save',gift);
+    const envelope=present(box);
+    const parcel=view(async()=>box.run('delivery_claim',{giftId:envelope.structuredContent.giftId}).gift);
+    frames.length=poses.length=0;
+    parcel.preview(envelope);
+    await parcel.unpack();
+    assert.equal(frames[0],0,preset);
+    assert.deepEqual([...new Set(poses)],[0,1,2,3,4],preset);
+    assert.ok(new Set(frames.filter(ms=>ms>=434 && ms<598)).size>=5,preset);
+    assert.ok(frames.at(-1)>=790 && frames.at(-1)<824,preset);
+    assert.equal(root.querySelector('.opened-box').hidden,false,preset);
+  }
+});
+
+test('custom box may replace its preset without disclosing the rest of the customized set',t=>{
+  const {box}=setup(t);
+  box.run('settings_set',{allowCustomAppearance:true});
+  box.run('gift_appearance_save',{...key,appearance:custom});
+  box.run('gift_save',gift);
+  const wrapped=present(box);
+  assert.equal(wrapped.content[1].data,png.split(',')[1]);
+  assert.equal(wrapped._meta['surprise/packaging'].steps,undefined);
+  assert(!JSON.stringify(wrapped._meta).includes('boxOpen'));
+  box.run('settings_set',{allowCustomAppearance:false});
+  const standard=present(box);
+  assert.deepEqual(standard.content[1],boxCover({preset:'cream'}));
+  assert(standard._meta['surprise/packaging'].steps);
+});
+
+test('custom wrapping uses the two submitted poses, card-only changes keep the built-in hinge',t=>{
+  for(const preset of appearancePresets.filter(id=>id!=='cream')){
+    const {box}=setup(t);
+    box.run('settings_set',{allowCustomAppearance:true});
+    box.run('gift_appearance_save',{...key,appearance:{...custom,preset}});
+    box.run('gift_save',gift);
+    const wrapped=present(box);
+    assert.equal(wrapped.content[1].data,png.split(',')[1]);
+    assert.equal(wrapped._meta['surprise/packaging'].motion,undefined);
+    assert.equal(wrapped._meta['surprise/packaging'].steps,undefined);
+    const {gift:claimed,token}=box.run('delivery_claim',{giftId:wrapped.structuredContent.giftId});
+    box.run('delivery_ack',{giftId:claimed.id,token});
+    box.run('settings_set',{allowCustomAppearance:false});
+    const saved=present(box,{collectionId:claimed.id});
+    assert.deepEqual(saved._meta,wrapped._meta);
+    assert.deepEqual(saved.content[1],wrapped.content[1]);
+  }
+  const portrait='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAHCAIAAABPxRC5AAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVQImWN4e3M9MmKgMR8A2cBWAPk/wKoAAAAASUVORK5CYII=';
+  const {box}=setup(t);
+  box.run('settings_set',{allowCustomAppearance:true});
+  box.run('gift_appearance_save',{...key,appearance:{preset:'starry-blue',custom:{cover:{dataUrl:portrait}}}});
+  box.run('gift_save',gift);
+  assert.equal(present(box)._meta['surprise/packaging'].motion,'hinge');
 });

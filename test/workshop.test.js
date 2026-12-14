@@ -27,7 +27,7 @@ test('draft changes preserve the full card and discard stale optional feedback',
   assert.equal(studio.run('workshop_get',key).review,null);
   assert.ok(studio.run('workshop_publish',key).giftId);
 });
-test('companion imports assets and publishes without a host review',t=>{
+test('author imports assets and publishes without a host review',t=>{
   const {box,studio,plan,draft,review}=fixture(t);plan();draft();
   assert.throws(()=>review(true),/Unknown image/);
   studio.run('workshop_asset_add',{...key,id:'scene',dataUrl:png});
@@ -38,7 +38,7 @@ test('companion imports assets and publishes without a host review',t=>{
   assert.ok(delivered.gift.content.includes(png));assert.ok(!delivered.gift.content.includes('surprise-asset:'));
   assert.throws(()=>draft(),/already published/);
 });
-test('companion can revise after old feedback and publish without another reviewer',t=>{
+test('author can revise after old feedback and publish without another reviewer',t=>{
   const {studio,plan,draft,review}=fixture(t);plan();studio.attachAsset(key.eventId,key.date,{id:'scene',dataUrl:png});draft();
   const fingerprint=studio.fingerprint(studio.load(key.eventId,key.date));review(false);studio.run('workshop_review_read',key);
   studio.run('workshop_draft_save',{...key,html:'<img src="surprise-asset://scene" alt="冬夜"><p>修改版</p>'});

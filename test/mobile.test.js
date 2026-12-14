@@ -118,7 +118,7 @@ test('failed save and missing receipt recover after lease expiry without duplica
   assert.equal(call('collection_list').length,1);
 });
 
-test('real stdio: two reminders survive reconnect, tapping one opens chat for both',async t=>{
+test('real stdio: same-day events share one reminder and collectible across reconnect',async t=>{
   const dir=await mkdtemp(join(tmpdir(),'mobile-box-'));
   const server=fileURLToPath(new URL('../src/server.js',import.meta.url));
   const clients=new Set();
@@ -144,19 +144,22 @@ test('real stdio: two reminders survive reconnect, tapping one opens chat for bo
   await call('settings_set',{timezone:'UTC',notifications:true});
   for (const id of ['one','two']) {
     await call('event_set',{id,name:id,calendar:'solar',month:+month,day:+day,mode:'celebrate',celebrateToday:true});
-    await call('gift_save',{...gift,date:[year,month,day].join('-'),eventId:id,card:'card '+id});
   }
+  const pending=await call('preparation_list');
+  const group=pending.find(x=>x.date===[year,month,day].join('-'));
+  assert.ok(['one','two'].every(id=>group.occasions.some(e=>e.id===id)));
+  await call('gift_save',{...gift,date:group.date,eventId:group.event.id,card:'one shared card'});
   await phone.check();
-  assert.equal(phone.alerts.length,2);
+  assert.equal(phone.alerts.length,1);
   await client.close();
   clients.delete(client);
   client=await connect();
   await phone.check();
-  assert.equal(phone.alerts.length,2);
+  assert.equal(phone.alerts.length,1);
   assert.equal((await call('collection_list')).length,0);
-  await phone.alerts[1].open();
   await phone.alerts[0].open();
-  assert.deepEqual([...phone.messages.values()].map(g=>g.card).sort(),['card one','card two']);
-  assert.equal((await call('collection_list')).length,2);
+  await phone.alerts[0].open();
+  assert.deepEqual([...phone.messages.values()].map(g=>g.card).sort(),['one shared card']);
+  assert.equal((await call('collection_list')).length,1);
   assert.equal((await call('notification_list')).length,0);
 });

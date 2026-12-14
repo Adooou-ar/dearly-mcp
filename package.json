@@ -1,7 +1,7 @@
 {
   "name": "surprise-box-mcp",
   "version": "0.1.0",
-  "description": "A companion's private holiday plans, cards and interactive gifts over MCP",
+  "description": "Private holiday plans, cards and interactive gifts over MCP",
   "type": "module",
   "private": true,
   "engines": { "node": ">=24.0.0" },
@@ -15,7 +15,7 @@
     "test": "node --test",
     "demo:schedule": "node examples/schedule.js",
     "demo:mobile": "node examples/mobile.js",
-    "check": "node --check src/server.js && node --check src/core.js && node --check src/workshop.js && node --check src/files.js && node --check src/appearance.js && node --check src/appointments.js && node --check src/watch.js && node --check src/scheduler.js && node --check src/host.js && node --check src/layout.js"
+    "check": "node --check src/server.js && node --check src/core.js && node --check src/remake.js && node --check src/present.js && node --check src/days.js && node --check src/delete-event.js && node --check src/workshop.js && node --check src/files.js && node --check src/appearance.js && node --check src/appointments.js && node --check src/watch.js && node --check src/scheduler.js && node --check src/host.js && node --check src/layout.js"
   },
   "dependencies": { "@modelcontextprotocol/sdk": "1.32.2", "lunar-javascript": "1.7.8", "zod": "^4.0.0" },
   "files": [

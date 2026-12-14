@@ -1,3 +1,4 @@
+import { checkRevision } from './remake.js';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
@@ -6,7 +7,7 @@ import { readWorkspaceFile, exportWorkspaceFile } from './files.js';
 import { appearancePresets } from './appearance.js';
 import { giftLayouts } from './layout.js';
 
-const key = {eventId: schemas.plan_save.shape.eventId, date: schemas.plan_save.shape.date};
+const key = {preparationKey:schemas.plan_save.shape.preparationKey,eventId: schemas.plan_save.shape.eventId, date: schemas.plan_save.shape.date};
 const words = z.string().trim().min(1).max(20000);
 const assetId = z.string().regex(/^[a-z][a-z0-9-]{0,60}$/);
 export const workshopSchemas = {
@@ -48,7 +49,6 @@ export class Workshop {
   constructor(box,{filesDir=null}={}) {
     this.box=box;
     this.filesDir=filesDir;
-    box.db.exec('CREATE TABLE IF NOT EXISTS workshop (event_id TEXT NOT NULL, day TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(event_id,day))');
   }
   load(eventId,date) {
     const row=this.box.db.prepare('SELECT value FROM workshop WHERE event_id=? AND day=?').get(eventId,date);
@@ -70,9 +70,10 @@ export class Workshop {
   }
   run(name,input={}) {
     const args=workshopSchemas[name].parse(input);
+    if(args.date) checkRevision(this.box.db,args.date,args.preparationKey);
     if(name==='workshop_guide') return {guide:readFileSync(new URL('../docs/CRAFT_GUIDE.md',import.meta.url),'utf8'),
       names:this.box.names(),layouts:giftLayouts,
-      capabilities:{creativeTools:'use tools already available in your current client',imageGeneration:'not provided by this MCP',browserReview:'optional; use your existing preview tools',publication:'companion decides; no host approval required'},
+      capabilities:{creativeTools:'use tools already available in your current client',imageGeneration:'not provided by this MCP',browserReview:'optional; use your existing preview tools',publication:'author decides; no host approval required'},
       fileWorkspace:this.filesDir,
       appearance:{allowed:this.box.settings().allowCustomAppearance,presets:appearancePresets,guide:readFileSync(new URL('../docs/APPEARANCE.md',import.meta.url),'utf8')},
       assets:'Use workshop_asset_add for images made with your own tools. Reference surprise-asset://id; unused image plans never block publication.'};
@@ -86,7 +87,7 @@ export class Workshop {
         const mime={'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'}[extension];
         dataUrl=`data:${mime};base64,${bytes.toString('base64')}`;
       }
-      return this.attachAsset(args.eventId,args.date,{id:args.id,dataUrl,alt:args.alt});
+      return this.attachAsset(args.eventId,args.date,{id:args.id,dataUrl,alt:args.alt,preparationKey:args.preparationKey});
     }
     if(name==='workshop_export') {
       this.box.allowed(args.eventId,args.date);
@@ -95,6 +96,7 @@ export class Workshop {
       return {path:exportWorkspaceFile(this.filesDir,html),mimeType:'text/html',bytes:Buffer.byteLength(html),fingerprint:this.fingerprint(state),requiresSandbox:true,executed:false};
     }
     return this.box.transaction(()=>{
+      checkRevision(this.box.db,args.date,args.preparationKey);
       const state=this.load(args.eventId,args.date);
       this.box.allowed(args.eventId,args.date);
       if(name==='workshop_review_read') {
@@ -107,7 +109,7 @@ export class Workshop {
         this.box.checkCard(args.card);
         if(state.draft) throw new Error('A draft already exists; revise the draft instead of replacing its plan');
         if(new Set(args.images.map(image=>image.id)).size!==args.images.length) throw new Error('Image IDs must be unique');
-        this.box.execute('plan_save',{eventId:args.eventId,date:args.date,idea:args.brief});
+        this.box.execute('plan_save',{eventId:args.eventId,date:args.date,preparationKey:args.preparationKey,idea:args.brief});
         state.plan={title:args.title,brief:args.brief,images:args.images};state.card=args.card;
         state.assets={};state.review=null;this.save(state);
         return this.summary(state);
@@ -126,7 +128,7 @@ export class Workshop {
       if(name==='workshop_publish') {
         if(!state.draft) throw new Error('Save a draft before publishing');
         const html=this.pack(state);
-        const result=this.box.execute('gift_save',{eventId:args.eventId,date:args.date,card:state.card,kind:'html',content:html});
+        const result=this.box.execute('gift_save',{eventId:args.eventId,date:args.date,preparationKey:args.preparationKey,card:state.card,kind:'html',content:html});
         state.published={giftId:result.giftId,fingerprint:this.fingerprint(state),at:this.box.clock().toISOString()};this.save(state);
         return {...result,workshopVersion:state.draft.version};
       }
@@ -135,8 +137,8 @@ export class Workshop {
   pack(state) {
     return packWorkshop(state);
   }
-  // Shared asset validation; available to the companion through workshop_asset_add.
-  attachAsset(eventId,date,{id,dataUrl,alt}) {
+  // Shared asset validation; available to the author through workshop_asset_add.
+  attachAsset(eventId,date,{id,dataUrl,alt,preparationKey}) {
     assetId.parse(id);
     const match=/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
     if(!match) throw new Error('Only embedded PNG, JPEG or WebP assets are accepted');
@@ -147,6 +149,7 @@ export class Workshop {
       bytes.subarray(0,4).toString()==='RIFF'&&bytes.subarray(8,12).toString()==='WEBP';
     if(!valid) throw new Error('Asset bytes do not match their MIME type');
     return this.box.transaction(()=>{
+      checkRevision(this.box.db,date,preparationKey);
       const state=this.load(eventId,date);this.box.allowed(eventId,date);
       if(state.published) throw new Error('Already published');
       if(!state.plan) throw new Error('Save a plan before adding assets');
@@ -156,10 +159,11 @@ export class Workshop {
       return this.summary(state);
     });
   }
-  recordReview(eventId,date,{fingerprint,passed,notes,screenshots=[]}) {
+  recordReview(eventId,date,{fingerprint,passed,notes,screenshots=[],preparationKey}) {
     if(typeof passed!=='boolean'||typeof notes!=='string'||!notes.trim()||notes.length>20000) throw new Error('A review requires a decision and substantive notes');
     if(screenshots.length>3||screenshots.some(image=>!['image/png','image/jpeg','image/webp'].includes(image.mimeType)||typeof image.data!=='string'||image.data.length>8*1024*1024)) throw new Error('Invalid review images');
     return this.box.transaction(()=>{
+      checkRevision(this.box.db,date,preparationKey);
       const state=this.load(eventId,date);this.box.allowed(eventId,date);
       if(state.published) throw new Error('Already published');
       if(!state.draft||fingerprint!==this.fingerprint(state)) throw new Error('Review is stale');

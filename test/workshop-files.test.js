@@ -38,7 +38,7 @@ test('file workspace rejects traversal, linked outside files, wrong types and ov
 test('real stdio client can import own tool files, export, reconnect and publish without host approval',{timeout:20000},async t=>{
   let client;
   const root=directory(t,async()=>{await client?.close();}),files=join(root,'files');mkdirSync(files);
-  const card='COMPLETE CARD: preserved across the companion’s own revisions.';
+  const card='COMPLETE CARD: preserved across the author’s own revisions.';
   writeFileSync(join(files,'scene.png'),png);
   writeFileSync(join(files,'draft.html'),'<!doctype html><img src="surprise-asset://scene" alt="Winter"><button>Light</button>');
   const connect=async()=>{

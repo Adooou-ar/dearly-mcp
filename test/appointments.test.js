@@ -109,7 +109,7 @@ test('lunar events, leap days and the same-day opt-in use the first real eligibl
 test('optional choices respect the monthly budget, a decline releases the slot, required dates remain eligible',t=>{
   const {box,book}=fixture(t,'2026-12-22T00:00:00Z');
   box.run('event_mode',{id:'christmas',mode:'auto'});
-  box.run('event_set',{...event,mode:'auto'});
+  box.run('event_set',{...event,day:24,mode:'auto'});
   box.run('settings_set',{autoPerMonth:0});
   assert.equal(book.claim().job,null);
   box.run('settings_set',{autoPerMonth:1});

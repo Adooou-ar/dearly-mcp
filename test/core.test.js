@@ -104,7 +104,7 @@ test('real stdio MCP handshake, tool schemas, settings and errors',async t=>{
   t.after(async()=>{await client.close();rmSync(dir,{recursive:true,force:true});});
   await client.connect(transport);
   const tools=await client.listTools();
-  assert.equal(tools.tools.length,24);
+  assert.equal(tools.tools.length,27);
   assert.equal(tools.tools.find(tool=>tool.name==='settings_set').inputSchema.properties.allowAutonomousAnniversaries.type,'boolean');
   const addition={name:'anniversary_add_today',arguments:{name:'新家第一天',reason:'一起选好了灯。'}};
   assert.equal((await client.callTool(addition)).isError,true);

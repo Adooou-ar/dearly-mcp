@@ -1,3 +1,4 @@
+import { boxCover } from './present.js';
 import { isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -6,7 +7,7 @@ import { ResourceUpdatedNotificationSchema } from '@modelcontextprotocol/sdk/typ
 
 const uri = 'surprise-box://preparation/agenda';
 
-// Start once in a trusted backend. Only the host selects the companion, tools,
+// Start once in a trusted backend. Only the host selects the author, tools,
 // permissions and spending limits. No credentials are passed to the scheduler.
 export async function watchPreparations({databasePath, onPrepare, onError = console.error}) {
   if (!databasePath || !isAbsolute(databasePath)) throw new Error('An absolute databasePath is required');
@@ -97,4 +98,17 @@ export async function watchPreparations({databasePath, onPrepare, onError = cons
       try { await running; } finally { await client.close(); }
     }
   };
+}
+
+// A trusted chat lifecycle callback, never a model timer or a notification ack.
+// saveOnce must durably insert the message or confirm it already exists by id.
+// Only pass the visible cover and id to a model, not the private payload.
+export async function deliverOnChat({call,saveOnce}) {
+  if(typeof call!=='function' || typeof saveOnce!=='function') throw new Error('Chat callbacks required');
+  const {gift,token}=await call('delivery_claim',{});
+  if(!gift) return {delivered:false};
+  const committed=await saveOnce({id:gift.id,cover:boxCover(gift.appearance),gift});
+  if(committed!==true) throw new Error('Chat message not persisted. Receipt withheld.');
+  await call('delivery_ack',{giftId:gift.id,token});
+  return {delivered:true,giftId:gift.id};
 }
