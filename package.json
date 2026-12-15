@@ -4,6 +4,7 @@
   "description": "Private holiday plans, cards and interactive gifts over MCP",
   "type": "module",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "engines": { "node": ">=24.0.0" },
   "main": "./src/host.js",
   "bin": {
