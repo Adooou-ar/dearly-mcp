@@ -18,7 +18,7 @@
 
 ### 注意事项
 
-**拆盒动画已经随小盒子一起打包，无需另装。** 要在聊天里亲手点开礼盒，应用需要支持 [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview)，并允许礼盒组件调用领取工具。要直接玩小游戏，应用还得提供[互动作品展示区](docs/INTEGRATION.md#html-礼物安全与展示)。
+**拆盒动画已经随小盒子一起打包，无需另装。** 要在聊天里亲手点开礼盒，应用需要支持 [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview)，并允许礼盒组件调用领取工具。互动礼物能否直接在聊天里玩，取决于你用的聊天应用能否打开并运行这份礼物。
 
 **下面四项需要聊天应用的开发者分别接入。** 你不用再装一个 MCP。
 
