@@ -19,6 +19,20 @@ async function rpc(method,params,owner="u",at=now){
   return res.json();
 }
 const call=async(op,args={},owner,at)=>(await rpc("tools/call",{name:"surprise_"+op,arguments:{slot,...args}},owner,at)).result;
+test("2026-07-28 resource read and discovery return complete, private, noncached results",async()=>{
+  const uri=(await rpc("resources/list",{})).result.resources[0].uri;
+  for (const method of ["server/discover","tools/list","resources/list","resources/templates/list","resources/read"]) {
+    const {result}=await rpc(method,method==="resources/read"?{uri}:{});
+    assert.equal(result.resultType,"complete",method);
+    assert.equal(result.ttlMs,0,method);
+    assert.equal(result.cacheScope,"private",method);
+  }
+  const status=await call("status");
+  assert.equal(status.resultType,"complete");
+  assert.equal("ttlMs" in status,false);
+  assert.equal("cacheScope" in status,false);
+  assert.deepEqual((await rpc("ping",{})).result,{});
+});
 test("Show advertises a static MCP App and click tool stays widget-only",async()=>{
   const tools=(await rpc("tools/list",{})).result.tools;
   const uri=tools.find(t=>t.name==="surprise_show")._meta.ui.resourceUri;
@@ -44,6 +58,8 @@ test("Only released presents show, no model-facing body, opening happens on dema
     assert.ok((await call(op,{},"u",due-1)).isError);
   }
   const shown=await call("show",{},"u",due);
+  assert.equal(shown.resultType,"complete");
+  assert.equal("cacheScope" in shown,false);
   assert.equal(shown.structuredContent.link,sent.structuredContent.link);
   assert.equal(shown._meta.cover,"packed");assert.doesNotMatch(JSON.stringify(shown),/秘密/);
   assert.equal((await call("status",{},"u",due)).structuredContent.opened,false);
