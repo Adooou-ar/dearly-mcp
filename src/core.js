@@ -23,6 +23,7 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v => {
 const preparationKey=z.string().uuid().optional().describe('仅补做任务需要。原样传回本次任务的 preparationKey，不要沿用旧任务内容。');
 export const schemas = {
   settings_get: z.object({}),
+  automation_status: z.object({}).strict(),
   settings_set: z.object({
     senderName: person.describe('按本人确认的写法设置送礼人落款。非空时贺卡末行必须单独写这个名字。null 清除。'),
     recipientName: person.describe('收礼人希望使用的称呼。不要猜测或翻译，null 清除。'),
@@ -113,7 +114,14 @@ export class Box {
         idea TEXT NOT NULL DEFAULT '', card TEXT, kind TEXT, content TEXT,
         delivered TEXT, token TEXT, lease INTEGER, notified TEXT, UNIQUE(event_id, day));
       CREATE TABLE IF NOT EXISTS gift_appearances (gift_id TEXT PRIMARY KEY, value TEXT NOT NULL,
-        claimed_value TEXT, delivered_value TEXT);`);
+        claimed_value TEXT, delivered_value TEXT);
+      CREATE TABLE IF NOT EXISTS delivery_outbox (
+        gift_id TEXT PRIMARY KEY REFERENCES gifts(id) ON DELETE CASCADE,
+        greeting TEXT NOT NULL, sent_at INTEGER UNIQUE, push_due INTEGER NOT NULL DEFAULT 0,
+        push_lease INTEGER, opened_at INTEGER);
+      CREATE TABLE IF NOT EXISTS automation_holds (
+        attempt_id TEXT PRIMARY KEY REFERENCES preparation_attempts(attempt_id) ON DELETE CASCADE,
+        expires INTEGER NOT NULL);`);
     initializeDays(this.db);
     initializeRemakes(this.db);
     this.db.prepare('INSERT OR IGNORE INTO kv VALUES (?,?)').run('settings', JSON.stringify({ timezone:'Asia/Shanghai', notifications:false, paused:false, preparationDays:3, autoPerMonth:2 }));
@@ -182,8 +190,10 @@ export class Box {
     if (this.settings().paused) return [];
     const today=this.today(), start=today.slice(0,4)+'-01-01';
     const enabled = new Map(this.events().filter(e=>e.mode!=='disabled').map(e=>[e.id,e]));
-    return this.db.prepare('SELECT * FROM gifts WHERE card IS NOT NULL AND delivered IS NULL AND day BETWEEN ? AND ? ORDER BY day,id')
-      .all(past?'0001-01-01':start,past?(Number(today.slice(0,4))-1)+'-12-31':today).filter(g=>{
+    return this.db.prepare(`SELECT * FROM gifts g WHERE card IS NOT NULL AND delivered IS NULL AND day BETWEEN ? AND ?
+      AND NOT EXISTS(SELECT 1 FROM preparation_attempts a JOIN automation_holds h USING(attempt_id)
+        WHERE a.day=g.day AND a.event_id=g.event_id AND h.expires>?) ORDER BY day,id`)
+      .all(past?'0001-01-01':start,past?(Number(today.slice(0,4))-1)+'-12-31':today,+this.clock()).filter(g=>{
         const event=enabled.get(g.event_id);
         return event && (!event.firstCelebrationDate || g.day>=event.firstCelebrationDate) && this.membersEnabled(g,enabled);
       });
@@ -196,19 +206,30 @@ export class Box {
   execute(name,a) {
     if(a.date && a.eventId) checkRevision(this.db,a.date,a.preparationKey);
     switch(name) {
+      case 'automation_status': {
+        const status=JSON.parse(this.db.prepare("SELECT value FROM kv WHERE key='automation_runtime'").get()?.value || 'null');
+        const online=!!status && status.seen<=+this.clock() && status.seen+90000>+this.clock();
+        const {paused,timezone,preparationDays,notifications}=this.settings();
+        return {online,paused,timezone,preparationDays,notifications,
+          preparation:online && status.preparation,delivery:online && status.delivery,
+          push:online && status.push};
+      }
       case 'settings_get': return this.settings();
       case 'settings_set': {
         const settings = {...this.settings(),...a};
+        if(a.notifications===false) this.db.exec('UPDATE delivery_outbox SET push_due=0 WHERE push_due=1');
         this.db.prepare('UPDATE kv SET value=? WHERE key=?').run(JSON.stringify(settings),'settings');
         return settings;
       }
       case 'events_list': {
         const today=this.today();
+        const {preparationDays}=this.settings();
         return this.events().map(e=>{
           if(e.mode==='disabled') return e;
           const nextDate=e.firstCelebrationDate>today ? e.firstCelebrationDate :
             this.matches(e,today) ? today : nextOccurrence(e,today);
-          return {...e,nextDate};
+          const prepareOn=new Date(Date.parse(nextDate+'T00:00:00Z')-preparationDays*86400000).toISOString().slice(0,10);
+          return {...e,nextDate,prepareOn};
         });
       }
       case 'event_delete': return deleteEvent(this,a,initialEvents.some(e=>e[0]===a.id));

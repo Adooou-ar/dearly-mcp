@@ -1,5 +1,7 @@
 # 宿主接入契约
 
+**希望聊天关着也能送达时，请先看[自动送礼后台](AUTOMATION.md)。** 一套后台同时处理准备和送达，使用独立的提醒记录。下文的预约订阅、进聊天领取和通知列表仍适用于旧接法。请为同一数据库选择一种接法，避免两个程序争抢同一份礼物。
+
 ## 三个入口
 
 1. 聊天设置通过 `settings_get`、`settings_set`、`events_list`、`event_set`、`event_mode` 完成。删除用 `event_delete`，先预览范围再确认。仅按用户要求修改，有歧义先核对，保存后复述结果。自制外观和自主纪念日分别由 `allowCustomAppearance` 和 `allowAutonomousAnniversaries` 控制。二者都默认关闭。自主记录今天使用下方的专用工具。
@@ -84,6 +86,8 @@ export async function onChatReady(client, messages, chatId) {
 preparation_list 不列出首次日期之前的发生日，plan_save / gift_save 会拒绝为其保存，领取与通知也受相同限制。可提前制作首次日期当天的礼物，无需等到该日才开始。旧数据库中没有此字段的事件保持旧安排；不迁移或取消已存礼物，普通改名、模式、偏好更新也保留旧安排。
 
 ## 主动通知
+
+下面是旧版的未领提醒。完整后台通过 `notify` 回调在消息存好后处理提醒，不再依赖这张列表。
 
 仅在用户打开通知开关、未暂停且礼物到期后，notification_list 才返回不剧透的通知候选。
 宿主负责安静时段、在线状态、实际推送渠道及点击后打开聊天。用户已在线时应先走聊天领取，不另推送。

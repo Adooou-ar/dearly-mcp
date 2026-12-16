@@ -11,7 +11,7 @@ function shiftDay(day, offset) {
 
 // Move by calendar dates first. Find the first local instant on or after that
 // date, including time zones which skip midnight during a clock change.
-function startOfDay(day, formatter) {
+export function startOfDay(day, formatter) {
   const utc = Date.parse(day + 'T00:00:00Z');
   let low = utc - 36 * 3600000, high = utc + 36 * 3600000;
   while (low + 1 < high) {

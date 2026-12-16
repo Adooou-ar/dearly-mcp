@@ -9,19 +9,22 @@
   "main": "./src/host.js",
   "bin": {
     "surprise-box-mcp": "src/server.js",
+    "surprise-box-worker": "src/worker.js",
     "surprise-box-scheduler": "src/scheduler.js"
   },
   "scripts": {
     "start": "node src/server.js",
+    "worker": "node src/worker.js",
+    "demo:auto": "node examples/automatic.js",
     "test": "node --test",
     "demo:schedule": "node examples/schedule.js",
     "demo:mobile": "node examples/mobile.js",
-    "check": "node --check src/server.js && node --check src/core.js && node --check src/remake.js && node --check src/present.js && node --check src/days.js && node --check src/delete-event.js && node --check src/workshop.js && node --check src/files.js && node --check src/appearance.js && node --check src/appointments.js && node --check src/watch.js && node --check src/scheduler.js && node --check src/host.js && node --check src/layout.js"
+    "check": "node --check src/server.js && node --check src/mcp.js && node --check src/automation.js && node --check src/timing.js && node --check src/api-adapter.js && node --check src/remote.js && node --check src/worker.js && node --check src/delivery.js && node --check src/core.js && node --check src/remake.js && node --check src/present.js && node --check src/days.js && node --check src/delete-event.js && node --check src/workshop.js && node --check src/files.js && node --check src/appearance.js && node --check src/appointments.js && node --check src/watch.js && node --check src/scheduler.js && node --check src/host.js && node --check src/layout.js"
   },
   "dependencies": { "@modelcontextprotocol/sdk": "1.32.2", "lunar-javascript": "1.7.8", "zod": "^4.0.0" },
   "files": [
     "src", "README.md", "skills", "examples",
     "docs/APPEARANCE.md", "docs/CRAFT_GUIDE.md", "docs/INTEGRATION.md",
-    "docs/PRODUCT.md", "docs/SCHEDULING.md", "docs/WORKSHOP.md"
+    "docs/PRODUCT.md", "docs/SCHEDULING.md", "docs/WORKSHOP.md", "docs/AUTOMATION.md"
   ]
 }

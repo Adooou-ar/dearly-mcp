@@ -1,4 +1,7 @@
 import { boxCover } from './present.js';
+export { startAutomation } from './automation.js';
+export { createApiAdapter } from './api-adapter.js';
+export { createRemoteHandler } from './remote.js';
 import { isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
