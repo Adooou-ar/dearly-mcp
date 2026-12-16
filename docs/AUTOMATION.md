@@ -8,7 +8,9 @@
 
 ## 官端
 
-[ChatGPT 的自定义连接](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)和 [Claude 的远程连接](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)要填已部署、可访问且能验证身份的服务地址。GitHub 仓库网址和电脑上的脚本路径都不能直接当这个地址。普通本地 stdio 配置仅供支持本地进程的应用使用。本项目没有替你托管账户或数据。
+**本地接入。** 在支持本机 STDIO 的 ChatGPT 桌面端，可以直接连接本机脚本。先按 [桌面端只读测试](../README.md#桌面端和网页端有什么区别)确认任务也能使用工具。执行本地任务时，电脑保持唤醒，桌面应用保持运行。可以要求结果回到当前聊天，实际去向以[任务配置和执行记录](https://learn.chatgpt.com/docs/automations?surface=app)为准。
+
+**远程接入。** [ChatGPT 网页端](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)和 [Claude 的远程连接](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)需要能访问并验证身份的服务。GitHub 仓库网址和电脑上的脚本路径都不能直接当服务地址。若通过安全通道访问本机，通道和本机都要在线。若全部运行在常开的服务器上，日常聊天的电脑可以关机。本项目没有替你托管账户或数据。
 
 1. 先连接自己的服务。用 `settings_get` 和 `events_list` 核对所用日历、时区、`prepareOn` 和 `nextDate`。确认客户端允许必要的写入工具。
 2. 有平台任务功能时，先验证那个任务能否调用这条连接、授权写入和私下工作。能用再按这两个日期分别安排一次准备和一次提醒。只做一组，不要与已经运行的自动后台重复。日期、时区或提前天数变化后，要同步修改平台任务。
