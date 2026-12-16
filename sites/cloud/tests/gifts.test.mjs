@@ -46,9 +46,12 @@ test("Preparation gate, delayed delivery, no early disclosure, retries, signatur
  assert.equal((await get(secret,true)).status,404);
  const both=await Promise.all([call("send",slot,{},due),call("send",slot,{},due)]);
  assert.equal(both.filter(x=>x.newRelease).length,1);
- assert.equal(both[0].link,both[1].link);
+ assert.equal(both.find(x=>x.newRelease).message,card.greeting);
+ assert.equal(both.find(x=>!x.newRelease).message,undefined);
+ assert.ok(both.every(x=>!("link" in x)));
+ assert.ok(!JSON.stringify(both).includes(secret));
  assert.ok(!JSON.stringify(both).includes(card.card));
- const id=new URL(both[0].link).searchParams.get("id");
+ const id=secret;
  assert.equal((await get(id,true,"user",due-1)).status,404);
  assert.equal((await get(id,true,"other")).status,404);
  assert.equal((await get(id,false,"")).status,401);
@@ -82,7 +85,9 @@ test("Rehearsal isolates users, supports offline HTML, unlocks only after 90s",a
  assert.equal((await call("send",slot,{},now+89999)).newRelease,false);
  const ack=await call("send",slot,{},now+90000);
  assert.equal(ack.newRelease,true);
- const id=new URL(ack.link).searchParams.get("id");
+ assert.equal(ack.message,card.greeting);
+ assert.equal(ack.link,undefined);
+ const id=sqlite.prepare("SELECT token FROM presents WHERE slot=?").get(slot).token;
  assert.equal((await (await get(id)).json()).solo,false);
  assert.equal((await (await get(id,true)).json()).content,extras.extra);
  assert.match(documentHtml,/sandbox="allow-scripts"/);

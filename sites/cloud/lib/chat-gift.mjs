@@ -20,10 +20,11 @@ function giftToken(link){
 export const presentationTools = [
   {
     name:"surprise_show",title:"在聊天里展示礼物",
-    description:"Use when the user accepts a gift invitation in this chat (e.g. “要！”, “快给我看看”, “拿出来吧”, “拆礼物”) or asks to see a received gift again. Pass only the exact link from the relevant gift message, or its known slot. Do not browse, send, open or remake it. Show the closed gift once for the user to unwrap. If unclear which gift, ask which message. Do not use for unrelated replies, declines or “晚点再看”.",
+    description:"Use when the user accepts a gift invitation in this chat (e.g. “要！”, “哪里哪里 给我看看”, “拿出来吧”, “拆礼物”) or requests a received gift again. Copy the assistant's original invitation into invitation. For older linked messages use link instead. Show the closed gift once, leave opening to the recipient. Keep the returned link for fallback. If unclear ask which gift. Never send again. Skip unrelated replies, declines and “晚点再看”.",
     inputSchema:{type:"object",additionalProperties:false,minProperties:1,maxProperties:1,
       properties:{
-        link:{type:"string",maxLength:512,description:"Preferred. Copy the exact private /gift?id=… link from the gift invitation in this conversation, without Markdown or opening it. Omit slot."},
+        invitation:{type:"string",minLength:1,maxLength:110,description:"The exact earlier plain-text gift invitation from the assistant, including punctuation and emoji. Not the user's reply. No link or slot needed."},
+        link:{type:"string",maxLength:512,description:"For an older linked gift, copy its exact private /gift?id=… URL, without Markdown or opening it. Omit other fields."},
         ...slotSchema.properties
       }},
     annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
@@ -53,19 +54,29 @@ export function parcelTemplate(media) {
 export async function present(db,owner,name,ref,now,media) {
   const gate=" AND state='released' AND unlock<=?";
   if(name==="surprise_show"){
-    const byLink=Object.hasOwn(ref,"link");
-    const value=byLink?giftToken(ref.link):ref.slot;
-    if(!value||Object.keys(ref).length!==1)return null;
-    const where=byLink?" WHERE owner=? AND token=?":" WHERE owner=? AND slot=?";
-    const row=await db.prepare("SELECT slot,token,preset,kind FROM presents"+where+gate)
-      .bind(owner,value,now).first();
+    if(Object.keys(ref).length!==1)return null;
+    const query="SELECT slot,token,preset,kind FROM presents WHERE owner=?"+gate;
+    let row;
+    if(Object.hasOwn(ref,"invitation")){
+      if(typeof ref.invitation!=="string"||!ref.invitation.trim()||[...ref.invitation].length>110)return null;
+      // An invitation is not an identifier. Never pick the latest when two gifts match.
+      const {results}=await db.prepare(query+" AND greeting=? LIMIT 2")
+        .bind(owner,now,ref.invitation.trim()).all();
+      if(results.length>1)return {error:"Multiple gifts match this invitation. Do not guess. Use a known slot or let the user choose from their private inbox: "+baseURL};
+      row=results[0];
+    }else{
+      const byLink=Object.hasOwn(ref,"link");
+      const value=byLink?giftToken(ref.link):ref.slot;
+      if(!value)return null;
+      row=await db.prepare(query+(byLink?" AND token=?":" AND slot=?")).bind(owner,now,value).first();
+    }
     if(!row)return null;
     const p=row.preset,solo=row.kind==="card";
     return {data:{slot:row.slot,solo,preset:p,link:linkPrefix+row.token},
       meta:{cover:media.art[solo?p+"-cover.webp":p+".png"]}};
   }
   // A reported opening and the private payload always refer to the same released row.
-  if(name!=="surprise_unwrap"||!ref.slot||Object.hasOwn(ref,"link"))return null;
+  if(name!=="surprise_unwrap"||!ref.slot||Object.keys(ref).length!==1)return null;
   const slot=ref.slot;
   const body=await db.prepare("UPDATE presents SET opened=COALESCE(opened,?) WHERE owner=? AND slot=?"+gate+
     " RETURNING preset,kind,card,extra").bind(now,owner,slot,now).first();

@@ -1,4 +1,3 @@
-import {baseURL} from './site-base.mjs';
 import {craft,imageParam,embedImage} from './craft.mjs';
 const presentColumns="slot,title,event_date,prepare,unlock,recipient,sender,state,sealed,released,opened";
 const themes=["cream","berry-pink","starry-blue","lily-green","teal-coral","christmas-holly"];
@@ -25,16 +24,16 @@ export const giftTools=[
     extra:str(64000,"Only for text or html. Standalone mobile HTML, inline CSS/JS/SVG, no links, remote assets, forms, local paths or nested gift boxes. Optional illustration uses one {{illustration}} placeholder."),
     illustration:imageParam
   },["greeting","card","preset","kind"]),
-  tool("surprise_send","到时送出礼物","Use only for a scheduled or explicitly requested first release. When newRelease=true, post the returned message with its exact private link in the recipient's chat. Wait for the recipient to accept. On a reply like “拿出来看看”, use surprise_show with that link, never send again. No announcement for newRelease=false. Does not post by itself."),
+  tool("surprise_send","到时送出礼物","Release only when due. If newRelease=true, post only message verbatim as plain text, then stop. No link, ID, gift widget or extra instructions. If false, do not announce it again. When the recipient later accepts, use surprise_show with the original invitation, never send again."),
   tool("surprise_cancel","停用这次送礼","Only when explicitly requested. Permanently stop an unreleased occasion, retaining any unsent content. Cannot revoke an already released gift.")
 ];
 giftTools.find(t=>t.name==="surprise_seal")._meta={"openai/fileParams":["illustration"]};
 const day=86400000;
 const iso=n=>new Date(n).toISOString();
 const localDay=n=>iso(n+8*3600000).slice(0,10);
-const url=token=>baseURL+"/gift?id="+encodeURIComponent(token);
 const textOK=(s,n)=>typeof s==="string" && s.trim().length>0 && [...s].length<=n;
 const lineOK=(s,n)=>textOK(s,n)&&!/[\x00-\x1F\x7F]/.test(s);
+const plainInvite=s=>lineOK(s,110)&&!/(?:https?:|\/\/|www\.|mailto:|\]\s*[(\[]|<a\s|\/gift\?id=)/iu.test(s);
 function timing(a,now){
   const days=a.days??3;
   if(!Number.isInteger(days)||days<0||days>60||("includeToday" in a&&typeof a.includeToday!=="boolean"))return null;
@@ -60,7 +59,8 @@ function summary(row,now){
 }
 export async function giftCall(db,owner,op,a,now){
   const key=[owner,a.slot];
-  const get=()=>db.prepare("SELECT "+presentColumns+" FROM presents WHERE owner=? AND slot=?").bind(...key).first();
+  const columns=op==="surprise_send"?presentColumns+",greeting":presentColumns;
+  const get=()=>db.prepare("SELECT "+columns+" FROM presents WHERE owner=? AND slot=?").bind(...key).first();
   if(op==="surprise_plan"){
     const t=timing(a,now);
     if(!t||!lineOK(a.title,50)||!lineOK(a.recipient,40)||("sender" in a&&!lineOK(a.sender,40)))return {error:"Invalid names, date or timing. Use a valid current or future date."};
@@ -76,7 +76,8 @@ export async function giftCall(db,owner,op,a,now){
   if(!row||op==="surprise_status")return meta;
   if(op==="surprise_seal"){
     if(!meta.canPrepare)return {saved:false,state:row.state,prepareAt:meta.prepareAt,deliverAt:meta.deliverAt};
-    if(!textOK(a.card,2200)||!lineOK(a.greeting,110)||!themes.includes(a.preset)||!["card","text","html"].includes(a.kind)||
+    if(!plainInvite(a.greeting))return {error:"Use one plain-text invitation, up to 110 characters, without links."};
+    if(!textOK(a.card,2200)||!themes.includes(a.preset)||!["card","text","html"].includes(a.kind)||
        (a.kind==="card"?a.extra!==undefined:!textOK(a.extra,64000)))return {error:"Check greeting, card, preset and extra. For card alone omit extra."};
     if(a.kind==="html"&&(!/<(?:html|body|main|div|canvas|svg)\b/i.test(a.extra)||/<(?:iframe|object|embed|frame|form|base|link|portal|a)\b|<meta[^>]+http-equiv/i.test(a.extra)))return {error:"Use standalone offline HTML, no embeds, links, forms or HTTP directives."};
     let extra=a.extra??"";
@@ -93,14 +94,12 @@ export async function giftCall(db,owner,op,a,now){
     return ok?{state:"sealed",saved:true,slot:a.slot,deliverAt:iso(unlock)}:{state:(await get()).state,saved:false};
   }
   if(op==="surprise_send"){
-    const ready=meta.canSend?await db.prepare("UPDATE presents SET state='released',released=? WHERE owner=? AND slot=? AND state='sealed' AND unlock<=? RETURNING token,greeting").bind(now,...key,now).first():null;
-    if(ready){
-      const link=url(ready.token);
-      return {state:"released",newRelease:true,greeting:ready.greeting,link,
-        message:ready.greeting+"\n\n[🎁 在网页里拆]("+link+")"};
-    }
-    const current=await db.prepare("SELECT state,token FROM presents WHERE owner=? AND slot=?").bind(...key).first();
-    return {state:current.state,newRelease:false,deliverAt:meta.deliverAt,...(current.state==="released"?{link:url(current.token)}:{})};
+    // Older sealed gifts could contain a link. Store exactly the text used for later lookup.
+    const message=plainInvite(row.greeting)?row.greeting:"我给你准备了一份礼物，想现在看看吗？";
+    const ready=meta.canSend?await db.prepare("UPDATE presents SET state='released',released=?,greeting=? WHERE owner=? AND slot=? AND state='sealed' AND unlock<=? RETURNING greeting").bind(now,message,...key,now).first():null;
+    if(ready)return {state:"released",newRelease:true,greeting:ready.greeting,message:ready.greeting};
+    const current=await db.prepare("SELECT state FROM presents WHERE owner=? AND slot=?").bind(...key).first();
+    return {state:current.state,newRelease:false,deliverAt:meta.deliverAt};
   }
   return {error:"Unknown action"};
 }

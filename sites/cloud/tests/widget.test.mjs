@@ -11,7 +11,7 @@ const media={art:{"teal-coral.png":"packed","teal-coral-cover.webp":"paper"},js:
 const store=new DatabaseSync(":memory:");
 const dir=new URL("../drizzle/",import.meta.url);
 for(const f of readdirSync(dir).filter(f=>f.endsWith(".sql")).sort())store.exec(readFileSync(new URL(f,dir),"utf8"));
-const db={prepare(q){const s=store.prepare(q);return {bind:(...a)=>({first:()=>s.get(...a)})}}};
+const db={prepare(q){const s=store.prepare(q);return {bind:(...a)=>({first:()=>s.get(...a),all:()=>({results:s.all(...a)})})}}};
 const slot="snow",now=Date.parse("2026-12-22T04:00Z");
 async function rpc(method,params,owner="u",at=now){
   const res=await handleMcp(new Request("https://local.test/mcp",{method:"POST",
@@ -39,7 +39,7 @@ test("Show advertises a static MCP App and click tool stays widget-only",async()
   const tools=(await rpc("tools/list",{})).result.tools;
   const display=tools.find(t=>t.name==="surprise_show");
   const uri=display._meta.ui.resourceUri;
-  assert.deepEqual(Object.keys(display.inputSchema.properties).sort(),["link","slot"]);
+  assert.deepEqual(Object.keys(display.inputSchema.properties).sort(),["invitation","link","slot"]);
   assert.equal(display.annotations.readOnlyHint,true);
   const unwrap=tools.find(t=>t.name==="surprise_unwrap");
   assert.deepEqual(unwrap._meta.ui.visibility,["app"]);
@@ -50,7 +50,48 @@ test("Show advertises a static MCP App and click tool stays widget-only",async()
   assert.match(file.text,/chatBridge\(/);assert.doesNotMatch(file.text,/load-gift.js|\/parcel.js|reader.css/);
   assert.equal((await rpc("resources/read",{uri:"wrong"})).error.code,-32002);
 });
-test("A reply can show the exact linked invitation even after a second gift, without opening either",async()=>{
+test("First message is plain text, acceptance brings back only the intended closed gift",async()=>{
+  const due=now+90000,owner="plain",invitation="屋檐上落雪了！我还给你藏了份礼物，要看看吗？🎄";
+  const first={slot:"snow-fir"},second={slot:"snow-star"};
+  for(const [user,key,greeting] of [[owner,first,invitation],[owner,second,"我准备了一份礼物，想拆吗？"],["neighbor",second,invitation]]){
+    await call("plan",{...key,date:"rehearsal",title:"冬日",recipient:"来客"},user);
+    const work={...key,greeting,preset:"teal-coral",kind:"card",card:"secret-body"};
+    for(const url of ["https://example.org","[拆开](/gift?id=7)","www.example.org"])
+      assert.ok((await call("seal",{...work,greeting:greeting+url},user)).isError);
+    assert.ok((await call("seal",work,user)).structuredContent.saved);
+    const before=await show({invitation:greeting},user,due);
+    assert.equal(before.isError,true);
+    const sent=await call("send",key,user,due);
+    assert.deepEqual(sent.structuredContent,{state:"released",newRelease:true,greeting,message:greeting});
+    assert.doesNotMatch(JSON.stringify(sent),/https?:|\/gift\?|secret-body|snow-(fir|star)|"link"/);
+  }
+  for(const args of [{invitation:""},{invitation:"要！"},{invitation:invitation.slice(0,10)},
+    {invitation:null},{invitation:[invitation]},{invitation,...second},{invitation,link:"bad"}])
+    assert.ok((await show(args,owner,due)).isError);
+  assert.ok((await show({invitation},"other",due)).isError);
+  assert.ok((await show({invitation},owner,due-1)).isError);
+  assert.equal((await show({invitation},"neighbor",due)).structuredContent.slot,second.slot);
+  const shown=await show({invitation},owner,due+1);
+  assert.equal(shown.structuredContent.slot,first.slot);
+  assert.equal(shown._meta.cover,"paper");
+  assert.ok(shown.structuredContent.link.startsWith(baseURL+"/gift?id="));
+  assert.doesNotMatch(JSON.stringify(shown),/secret-body/);
+  assert.equal((await call("status",first,owner,due+2)).structuredContent.opened,false);
+  assert.deepEqual(await show({link:shown.structuredContent.link},owner,due+2),shown);
+  assert.deepEqual(await show(first,owner,due+2),shown);
+  const denied=await rpc("tools/call",{name:"surprise_unwrap",arguments:{invitation}},owner,due+3);
+  assert.ok(denied.result.isError);
+});
+test("A previously sealed linked greeting gets a plain, resolvable invitation on release",async()=>{
+  const owner="old-seal",key={slot:"old"},due=now+90000;
+  await call("plan",{...key,date:"rehearsal",title:"冬日",recipient:"来客"},owner);
+  await call("seal",{...key,greeting:"有礼物喔",preset:"teal-coral",kind:"card",card:"secret"},owner);
+  store.prepare("UPDATE presents SET greeting=? WHERE owner=? AND slot=?").run("来拆吧 https://example.org",owner,key.slot);
+  const sent=(await call("send",key,owner,due)).structuredContent;
+  assert.doesNotMatch(JSON.stringify(sent),/https?:|\/gift\?|"link"/);
+  assert.equal((await show({invitation:sent.message},owner,due)).structuredContent.slot,key.slot);
+});
+test("Duplicate invitation text cannot select a gift. An older exact link still works",async()=>{
   const owner="two-invitations",due=now+90000;
   const greeting="这份雪藏了好几天，想现在拆吗？";
   const invitations=[];
@@ -62,12 +103,16 @@ test("A reply can show the exact linked invitation even after a second gift, wit
     assert.ok((await call("seal",work,owner)).structuredContent.saved);
     const at=due+invitations.length;
     const sent=(await call("send",{slot:id},owner,at)).structuredContent;
-    assert.equal(sent.message,greeting+"\n\n[🎁 在网页里拆]("+sent.link+")");
+    assert.equal(sent.message,greeting);
     assert.doesNotMatch(sent.message,/private-|surprise_show/);
-    const link=sent.message.match(/\]\((https:\/\/[^)]+)\)$/)[1];
+    const link=baseURL+"/gift?id="+store.prepare("SELECT token FROM presents WHERE slot=? AND owner=?").get(id,owner).token;
     invitations.push({link});
     assert.equal((await call("send",{slot:id},owner,at)).structuredContent.message,undefined);
   }
+  const ambiguous=await show({invitation:greeting},owner,due+2);
+  assert.equal(ambiguous.isError,true);
+  assert.match(ambiguous.structuredContent.error,/Multiple gifts/);
+  assert.doesNotMatch(JSON.stringify(ambiguous),/\/gift\?|private-card-|private-art/);
   for(const i of [1,0,0]){
     const byLink=await show(invitations[i],owner,due+2);
     const id=i?"two":"one";
@@ -107,6 +152,7 @@ test("A gift link never bypasses release or cancellation and never falls back to
   assert.deepEqual(await show({link},owner,due),absent);
   await call("cancel",{slot:id},owner,due);
   assert.deepEqual(await show({link},owner,due+1),absent);
+  assert.deepEqual(await show({invitation:"想看看吗？"},owner,due+1),absent);
 });
 test("Only released presents show, no model-facing body, opening happens on demand",async()=>{
   const plan=await call("plan",{date:"rehearsal",title:"雪夜",recipient:"来客"});
@@ -125,7 +171,9 @@ test("Only released presents show, no model-facing body, opening happens on dema
   const shown=await call("show",{},"u",due);
   assert.equal(shown.resultType,"complete");
   assert.equal("cacheScope" in shown,false);
-  assert.equal(shown.structuredContent.link,sent.structuredContent.link);
+  assert.equal(sent.structuredContent.message,work.greeting);
+  assert.equal(sent.structuredContent.link,undefined);
+  assert.deepEqual(await show({invitation:work.greeting},"u",due),shown);
   assert.equal(shown._meta.cover,"packed");assert.doesNotMatch(JSON.stringify(shown),/秘密/);
   assert.equal((await call("status",{},"u",due)).structuredContent.opened,false);
   const opened=await call("unwrap",{},"u",due);
