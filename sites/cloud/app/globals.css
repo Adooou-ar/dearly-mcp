@@ -18,4 +18,12 @@ button:hover,a:hover{filter:brightness(1.09)}:focus-visible{outline:2px solid wh
 textarea{width:95%;height:115px;font:inherit;margin:14px 0}
 footer{color:#c3d6e9;font-size:.82rem;margin-top:26px}
 @media(max-height:690px){.art{max-height:125px;margin-block:6px}main{padding-block:20px}p{margin:7px 0 12px}section{margin-bottom:12px;padding-block:8px}footer{margin-top:10px}}
-.mail{display:grid;gap:.6rem;margin:1.25rem auto 0;max-height:34svh;overflow:auto}.mail a{color:#ffebbe;border:1px solid #f1cd9377;text-decoration:none;padding:.7rem;border-radius:1rem;background:#10234399;overflow-wrap:anywhere}
+.shelf{margin:1em 0 1.15em}
+.mail{display:grid;gap:.75rem;text-align:left}
+.mail a{display:flex;align-items:center;gap:.8rem;color:#ffebbe;border:1px solid #f1cd9355;text-decoration:none;padding:.7rem 1rem .7rem .45rem;border-radius:1rem;background:linear-gradient(120deg,#122644dd,#183456bb);overflow-wrap:anywhere;box-shadow:0 9px 21px #08152938}
+.mail img{width:clamp(3.2rem,19vw,5rem);aspect-ratio:1;object-fit:contain;filter:drop-shadow(1px 4px 4px #06122260)}
+.mail strong{font:600 1.15rem/1.55 Georgia,"Songti SC",serif}
+.mail small{display:block;font-size:.82rem;color:#c1d5eb}
+.mail em{margin-left:auto;white-space:nowrap;font-size:.9rem;font-style:normal}
+.diagnostics{font-size:.875rem;padding:.6rem;background:none;border:0;color:#bdd2e9;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:350px){.mail a{gap:.5rem;padding-right:.6rem}.mail small{font-size:.77rem}}

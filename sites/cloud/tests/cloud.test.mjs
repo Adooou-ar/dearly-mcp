@@ -25,7 +25,7 @@ const seal="seal_test_note",open="open_test_note",key={slot:"test-01"},note={...
 test("Tool discovery, initialization, exact advertised capabilities",async()=>{
   assert.deepEqual((await rpc("server/discover")).result.supportedVersions,["2026-07-28"]);
   assert.equal((await rpc("initialize",{protocolVersion:"2025-06-18"})).result.protocolVersion,"2025-06-18");
-  assert.deepEqual((await rpc("tools/list")).result.tools.map(t=>[t.name,t.annotations.readOnlyHint]),[["surprise_plan",false],["surprise_status",true],["surprise_seal",false],["surprise_send",false],["surprise_cancel",false],[seal,false],[open,true]]);
+  assert.deepEqual((await rpc("tools/list")).result.tools.map(t=>[t.name,t.annotations.readOnlyHint]),[["surprise_plan",false],["surprise_status",true],["surprise_seal",false],["surprise_send",false],["surprise_cancel",false],["surprise_show",true],["surprise_unwrap",false],[seal,false],[open,true]]);
   assert.equal((await rpc("tools/call",{name:"unknown"})).error.code,-32602);
 });
 test("Missing principals and forged dates or owners rejected",async()=>{

@@ -4,7 +4,8 @@ type Note={slot:string; unlockAt:string; createdAt:string; receipt:string};
 const fmt=new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
 function time(t:string){return fmt.format(new Date(t))}
 export default function Home(){
- const [gifts,setGifts]=useState<{id:string;title:string;opened:boolean}[]>([]);
+ const [gifts,setGifts]=useState<{id:string;title:string;opened:boolean;preset:string;solo:boolean;released:number}[]>([]);
+ const [testing,setTesting]=useState(false);
  const [list,setList]=useState<Note[]>([]), [index,setIndex]=useState(""), [now,setNow]=useState(0);
  const [problem,setProblem]=useState(""),[copied,setCopied]=useState(""),[text,setText]=useState("");
  useEffect(()=>{
@@ -13,20 +14,24 @@ export default function Home(){
      if(document.hidden||busy)return;
      busy=true;
      try{
-       const [res,inbox]=await Promise.all([fetch("/api/status",{cache:"no-store"}),fetch("/api/gift",{cache:"no-store"})]);
+       const [res,inbox]=await Promise.all([testing?fetch("/api/status",{cache:"no-store"}):null,fetch("/api/gift",{cache:"no-store"})]);
        if(!alive)return;
-       if(res.status===401){setProblem("login");return}
+       if(inbox.status===401||res?.status===401){setProblem("login");setGifts([]);return}
+       if(!inbox.ok)throw Error();
+       const mail=await inbox.json() as {gifts:typeof gifts};
+       if(!alive)return;
+       setGifts(mail.gifts);
+       if(!res){setNow(Date.now());setProblem("");return}
        if(!res.ok)throw Error();
        const body=await res.json() as {serverNow:number; notes:Note[]};
-       if(inbox.ok) setGifts(((await inbox.json()) as {gifts:typeof gifts}).gifts);
        if(!alive)return;
        delta=body.serverNow-Date.now();setNow(body.serverNow);setList(body.notes);setProblem("");
      }catch{if(alive)setProblem("retry")}finally{busy=false}
    };
-   poll();const refresh=setInterval(poll,9000), tick=setInterval(()=>setNow(n=>n?Date.now()+delta:0),1000);
+   poll();const refresh=setInterval(poll,testing?9000:60000), tick=testing?setInterval(()=>setNow(n=>n?Date.now()+delta:0),1000):undefined;
    document.addEventListener("visibilitychange",poll);
    return ()=>{alive=false;clearInterval(refresh);clearInterval(tick);document.removeEventListener("visibilitychange",poll)};
- },[]);
+ },[testing]);
  const n=list.find(x=>x.slot===index)??list[0];
  const left=n?Math.max(0,Math.ceil((Date.parse(n.unlockAt)-now)/1000)):0;
  const title=problem==="login"?"请先登录":problem?"暂时连不上小盒子":!now?"正在查看回执":!n?"等一张纸条":left?"纸条已封好":"可以拆信了";
@@ -41,7 +46,17 @@ export default function Home(){
  function read(){copy("请只用「惊喜小盒子 · 云端纸条」插件的 open_test_note，slot 为 "+n.slot+"。返回纸条原文、随机码和回执校验结果。未到时间或找不到工具就说明，不要猜。","open")}
  return <main>
    <div className="brand"><i/> 惊喜小盒子 <i/></div>
-   {!problem&&gifts.length>0&&<nav className="mail" aria-label="已经送到的礼物">{gifts.map(g=><a href={"/gift?id="+g.id} key={g.id}>{g.title} · {g.opened?"再看一次":"有一份惊喜"}</a>)}</nav>}
+   {!problem&&!testing?<><h1 className="shelf">礼物收藏室</h1>
+    {gifts.length>0?<nav className="mail" aria-label="已经送到的礼物">{gifts.map(g=>
+      <a href={"/gift?id="+g.id} key={g.id}>
+        <img src={"/art/"+g.preset+(g.solo?"-cover.webp":".png")} alt="" loading="lazy"/>
+        <span><strong>{g.title}</strong><small>{new Date(g.released+28800000).toISOString().slice(0,16).replace("T"," · ")}</small></span>
+        <em>{g.opened?"再看一次":"拆开"}</em>
+      </a>)}</nav>:<><img className="art" src="/letter.svg" alt="" width={360} height={224}/><p>{now?"收到的第一份礼物，会收藏在这里。":"正在打开收件箱…"}</p></>}
+    <footer>仅自己可见 · 北京时间</footer>
+    <button className="diagnostics" onClick={()=>setTesting(true)}>测试纸条连接</button>
+   </>:<>
+   {testing&&<button className="more" onClick={()=>setTesting(false)}>回到礼物收藏室</button>}
    <img className="art" src="/letter.svg" alt="" width={360} height={224}/>
    <h1 aria-live="polite">{title}</h1>
    {problem==="login"?<><p>登录 ChatGPT 后查看自己的收件箱。</p><a className="cta" href="/signin-with-chatgpt?return_to=/" target="_top">登录 ChatGPT</a></>:problem?<p>稍等几秒，连接恢复后会自动刷新。</p>:now?
@@ -57,5 +72,6 @@ export default function Home(){
        {text&&<textarea aria-label="可手动复制的指令" readOnly value={text} onFocus={e=>e.target.select()}/>}
        <footer>{n?"北京时间 · 仅显示最近八张回执":"私人收件箱 · 此页只显示回执"}</footer>
      </>:<p>正在连接你的私人收件箱…</p>}
+   </>}
  </main>
 }

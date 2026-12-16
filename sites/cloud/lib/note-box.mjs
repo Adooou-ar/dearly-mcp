@@ -1,4 +1,5 @@
 import {giftTools, giftCall} from "./gifts.mjs";
+import {parcelResource, parcelTemplate, presentationTools, present} from "./chat-gift.mjs";
 // Stateless MCP transport. Only the D1 binding persists across calls.
 const slot = { type: "string", pattern: "^[a-z0-9][a-z0-9-]{0,31}$",
   description: "Unique test name, for example cloud-01. Reuse the same name to read it." };
@@ -7,6 +8,7 @@ const schema = properties => ({type:"object",properties,required:Object.keys(pro
 const hints = {destructiveHint:false, idempotentHint:true, openWorldHint:false};
 const tools = [
   ...giftTools,
+  ...presentationTools,
   { name:"seal_test_note", title:"封存一张测试纸条",
     description:"Save a short test note in your private cloud box. The server adds a random code, locks it for 60 seconds and returns a receipt without the code. An existing slot never changes.",
     inputSchema:schema({slot, message}), annotations:{...hints,readOnlyHint:false} },
@@ -15,7 +17,7 @@ const tools = [
     inputSchema:schema({slot}), annotations:{...hints,readOnlyHint:true} }
 ];
 const serverInfo = {name:"surprise-cloud-notes",title:"惊喜小盒子 · 云端纸条",version:"1.0.0"};
-const capabilities = {tools:{}};
+const capabilities = {tools:{},resources:{}};
 const versions = ["2026-07-28","2025-11-25","2025-06-18","2025-03-26","2024-11-05"];
 const headers = {"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
 const json = (value,status=200) => Response.json(value,{status,headers});
@@ -45,7 +47,7 @@ async function read(db,owner,key,now) {
   return {state:"ready",...receipt(row),message:row.note,code:row.proof,receiptVerified:true};
 }
 
-export async function handleMcp(req,db,clock=Date.now) {
+export async function handleMcp(req,db,clock=Date.now,media) {
   let id=null;
   const reply = result => json({jsonrpc:"2.0",id,result});
   const error = (code,message) => json({jsonrpc:"2.0",id,error:{code,message}});
@@ -72,6 +74,12 @@ export async function handleMcp(req,db,clock=Date.now) {
     case "initialize": return reply({protocolVersion:versions.includes(params.protocolVersion)?params.protocolVersion:versions[1],capabilities,serverInfo});
     case "ping": return reply({});
     case "tools/list": return reply({tools});
+    case "resources/list":return reply({resources:[parcelResource]});
+    case "resources/templates/list":return reply({resourceTemplates:[]});
+    case "resources/read":
+      if(!media||params.uri!==parcelResource.uri)return error(-32002,"Unknown resource");
+      console.info("parcel:template");
+      return reply({contents:[parcelTemplate(media)]});
     case "tools/call": break;
     default: return error(-32601,"Method not found");
   }
@@ -85,6 +93,13 @@ export async function handleMcp(req,db,clock=Date.now) {
       typeof a.slot!=="string" || !new RegExp(slot.pattern).test(a.slot)) return fail("Invalid slot or arguments");
   if (tool.name==="seal_test_note" && (typeof a.message!=="string" || !a.message.trim() || [...a.message].length>80 || /[\x00-\x1f\x7f]/.test(a.message))) return fail("Use 1 to 80 characters of plain test text");
   try {
+    if(presentationTools.includes(tool)){
+      if(!media)return fail("Open the private gift link instead.");
+      const result=await present(db,owner,tool.name,a.slot,clock(),media);
+      if(!result)return fail("This gift is not available.");
+      console.info(tool.name==="surprise_show"?"parcel:present":"parcel:open");
+      return reply({structuredContent:result.data,content:[{type:"text",text:JSON.stringify(result.data)}],_meta:result.meta});
+    }
     if(giftTools.includes(tool)){
       const value=await giftCall(db,owner,tool.name,a,clock());
       return content(value,!!value.error);

@@ -33,7 +33,7 @@ for(const name of files) {
  if(existsSync(f)&&!["app/layout.tsx","app/page.tsx","app/globals.css","db/schema.ts","drizzle/meta/_journal.json","public/favicon.svg"].includes(name.replaceAll("\\","/")))
    throw Error("File collision: "+name);
 }
-for(const f of ["public/art","public/parcel.js","LICENSE"])if(existsSync(safe(f)))throw Error("Not an empty starter: "+f);
+for(const f of ["public/art","public/parcel.js","lib/chat-media.mjs","LICENSE"])if(existsSync(safe(f)))throw Error("Not an empty starter: "+f);
 for(const name of files){
  const target=safe(name); mkdirSync(dirname(target),{recursive:true});copyFileSync(join(source,name),target);
 }
