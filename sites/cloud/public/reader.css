@@ -1,0 +1,24 @@
+*{box-sizing:border-box}
+html{min-height:100%;background:#101e38;color-scheme:dark}
+body{margin:0;min-height:100svh;display:grid;place-items:center;color:#ffebc9;font:1rem/1.7 system-ui,"Microsoft YaHei",sans-serif;text-align:center;background:radial-gradient(ellipse at 50% 42%,#40547744 0,transparent 60%),radial-gradient(circle at 20% 30%,#fff6cf77 0.7px,transparent 1.3px) 0 0/113px 141px,radial-gradient(circle at 70% 20%,#fff7cc70 .65px,transparent 1.2px) 12px 27px/163px 121px,linear-gradient(#101e38,#1d3959 70%,#33566b)}
+main{width:min(100%,31rem);min-width:0;padding:clamp(18px,4vh,45px) 12px}
+header small{letter-spacing:.26em;color:#e8c288;font-size:.91rem;display:block}
+header h1{margin:.85rem auto;max-width:21em;white-space:pre-line;font:500 clamp(1.15rem,4.8vw,1.45rem)/1.8 Georgia,"Songti SC",SimSun,serif;text-wrap:balance;overflow-wrap:anywhere}
+a{color:inherit;text-decoration:underline;text-underline-offset:4px}
+#surprise-parcel{--ink:#ffefcf;--bg:#182f4c;min-width:0;font-size:16px}
+#surprise-parcel .action:not(.subtle){background:#ffe6bb;color:#543522;border:1px solid #f5cc89;padding-inline:18px;box-shadow:0 4px 14px #0002}
+#surprise-parcel .action.subtle{color:#fff0dc}
+#surprise-parcel .stationery{width:min(95%,350px,60svh);background:transparent;box-shadow:none;filter:drop-shadow(0 12px 18px #09102855)}
+#surprise-parcel .writing{scrollbar-width:none;overflow-wrap:anywhere}
+#surprise-parcel .writing::-webkit-scrollbar{display:none}
+#surprise-parcel .solo-view .parcel-stage{width:min(90%,280px,45svh);aspect-ratio:4/5;margin-block:18px}
+#surprise-parcel .solo-view .lid{transform:none!important;filter:drop-shadow(0 13px 16px #0b132455)}
+#surprise-parcel .parcel-reader .switch-item{display:none}
+#surprise-parcel .parcel-reader .action{margin-top:3px}
+body:has(.parcel-reader:not([hidden])) :is(header,footer){display:none}
+body:has(.parcel-reader:not([hidden])) main{padding:4px 6px}
+#surprise-parcel .parcel-reader:has(iframe:not([hidden])) .stationery{display:none}
+#surprise-parcel iframe{border:none;margin:auto;display:block;width:min(100%,446px);height:min(83svh,724px);border-radius:16px;background:#102139}
+footer{font-size:.92rem;margin-top:1.15rem;color:#d6e6f7}
+@media(max-height:560px){#surprise-parcel .parcel-stage{width:min(62svh,305px)} main{padding:12px}header h1{font-size:1rem;margin:.4rem auto}footer{margin-top:.4rem}}
+@media(prefers-reduced-motion:no-preference){header,.parcel-scene:not([hidden]){animation:arrive .58s ease-out both}@keyframes arrive{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}}
