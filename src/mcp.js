@@ -28,7 +28,7 @@ const descriptions = {
 
 export function createMcpServer(box,{filesDir=null,chatTiming=false,remote=false}={}) {
   const workshop = new Workshop(box,{filesDir});
-  const server = new McpServer({name:'surprise-box-mcp',version:'0.1.0'});
+  const server = new McpServer({name:'surprise-box-mcp',version:'0.2.0'});
   registerPresentation(server,box);
   for (const [name,schema] of Object.entries({...schemas,...workshopSchemas})) {
     if(remote && ['notification_list','notification_ack','delivery_ack','workshop_export'].includes(name)) continue;
