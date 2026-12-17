@@ -1,10 +1,29 @@
-# 允许机自制外观
+# Dearly · 礼盒和贺卡
 
-`allowCustomAppearance` 默认关闭；只按用户明确要求调用 settings_set 开关。开启只是创作权限，不会触发生图、另开模型回合或立刻重做已有礼物。可以继续使用预设，不必每次定制。使用当前客户端已有工具；没有合适制图能力时使用预设，不让用户或施工助手代做。
+## 六款预设
 
-先读 settings_get / workshop_guide；preparation_list 也标明是否允许。准备新礼物时，在 gift_save / workshop_publish **之前**调用 gift_appearance_save 保存外观，避免领取与改外观同时发生。每次仍需要完整贺卡，外观不是额外礼物。
+选预设不用打开自制外观。你可以直接说「圣诞节我想用冬青圣诞，其他日子你来挑」。
+
+| 礼盒和贺卡 | 名称 | `preset` |
+| --- | --- | --- |
+| <img src="../src/art/cream.png" width="88" alt="奶油红丝带礼盒"> <img src="../src/art/cream-cover.webp" width="48" alt="奶油红丝带贺卡"> | 奶油红丝带 | `cream` |
+| <img src="../src/art/lily-green.png" width="88" alt="松绿铃兰礼盒"> <img src="../src/art/lily-green-cover.webp" width="48" alt="松绿铃兰贺卡"> | 松绿铃兰 | `lily-green` |
+| <img src="../src/art/starry-blue.png" width="88" alt="星夜蓝金礼盒"> <img src="../src/art/starry-blue-cover.webp" width="48" alt="星夜蓝金贺卡"> | 星夜蓝金 | `starry-blue` |
+| <img src="../src/art/berry-pink.png" width="88" alt="莓粉花笺礼盒"> <img src="../src/art/berry-pink-cover.webp" width="48" alt="莓粉花笺贺卡"> | 莓粉花笺 | `berry-pink` |
+| <img src="../src/art/teal-coral.png" width="88" alt="孔雀蓝珊瑚礼盒"> <img src="../src/art/teal-coral-cover.webp" width="48" alt="孔雀蓝珊瑚贺卡"> | 孔雀蓝珊瑚 | `teal-coral` |
+| <img src="../src/art/christmas-holly.png" width="88" alt="冬青圣诞礼盒"> <img src="../src/art/christmas-holly-cover.webp" width="48" alt="冬青圣诞贺卡"> | 冬青圣诞 | `christmas-holly` |
+
+## 让 TA 自己设计
+
+> 以后可以自己给礼盒配色、装饰贺卡，有适合的预设也可以直接用。
+
+`allowCustomAppearance` 默认关闭。只按用户的明确要求调用 `settings_set` 切换。开启后，TA 可以用现有工具创作。开关本身不会触发生图、另开模型会话或重做已有礼物。
 
 ## 保存格式
+
+先读 `settings_get` 和 `workshop_guide`。准备清单 `preparation_list` 也会标明是否允许自制。在 `gift_save` 或 `workshop_publish` **之前**调用 `gift_appearance_save` 保存外观。每次仍需要完整贺卡。
+
+以下示例适用于已开启自制外观、支持本机文件导入的服务。只选预设时可省略整个 `custom` 字段。
 
 ```json
 {
@@ -21,20 +40,11 @@
 }
 ```
 
-内置预设沿用小家的六套原始图稿。选择预设无需开启自制权限。
+`preset` 始终必填。客户端不支持自制外观、素材加载失败或领取前关闭开关时使用该预设。传 `appearance: null` 可清除尚未领取的外观配置。
 
-| 礼盒与贺卡 | preset |
-| --- | --- |
-| 奶油红丝带 | `cream` |
-| 松绿铃兰 | `lily-green` |
-| 星夜蓝金 | `starry-blue` |
-| 莓粉花笺 | `berry-pink` |
-| 孔雀蓝珊瑚 | `teal-coral` |
-| 冬青圣诞 | `christmas-holly` |
+`custom` 可按需提供 `cover`、`paper`、`boxClosed`、`boxOpen`。每张图传 `filePath` 或 `dataUrl`，二选一。文件必须在 `workshop_guide` 返回的 [`fileWorkspace`](WORKSHOP.md#文件与素材) 内，可用相对路径。没有文件目录时只能传 `dataUrl`。MCP 会把图片内联到礼物中，不依赖创作者电脑的路径。
 
-preset 始终必填，用于客户端不支持、素材加载失败或领取前关闭开关时回退。只传 preset 可在关闭状态保存；appearance:null 清除尚未领取的外观配置。
-
-custom 可按需提供 cover、paper、boxClosed、boxOpen。每张图传 filePath 或 dataUrl，二选一；文件必须在 workshop_guide 返回的 fileWorkspace 内，可用相对路径。MCP 会把图片内联到礼物中，不依赖创作者电脑的路径。每张为 PNG、≤4 MiB、每边≤4096px、≤1200万像素；整份外观 JSON ≤12 MiB。不接收外链、SVG、CSS 或 HTML 外观代码。
+每张为 PNG，最大 4 MiB，每边不超过 4096 px，总像素不超过 1200 万。整份外观 JSON 最大 12 MiB。不接收外链、SVG、CSS 或 HTML 外观代码。
 
 ## 创作约束
 
@@ -46,7 +56,10 @@ custom 可按需提供 cover、paper、boxClosed、boxOpen。每张图传 filePa
 
 ## 送达与客户端
 
-delivery_claim.gift.appearance 带 version:1、preset、revision 与可选 custom；图片形如 `{dataUrl,width,height}`。正文、额外 HTML 和外观分开保存。客户端按礼物 ID 一起持久化外观；不可执行外观内容，只把验证过的内联 PNG 作为图片显示。不能识别版本或图片解码失败时使用 preset；没有对应预设时使用客户端自己的默认样式。内置 `gift_present` 使用 `src/art` 中对应的 PNG 作为封面，允许自制且有 `boxClosed` 时优先用自制图片。内置拆盒组件在实际领取后读取获准的自定义展开图、卡面和信纸，未提供的部分使用对应预设。
+有外观设置时，`delivery_claim` 返回的 `gift.appearance` 包含 `preset`，完整配置还带有 `version`、`revision` 与可选的 `custom`。图片形如 `{dataUrl,width,height}`。客户端按礼物 ID 一起保存正文、额外作品和外观。外观只能显示经过验证的内联 PNG。遇到陌生版本或图片解码失败时使用预设，没有对应预设时使用客户端默认样式。
+
+`gift_present` 提供一张合盖礼盒 PNG，允许自制且有 `boxClosed` 时优先用自制图片。内置拆盒组件会区分单卡与礼盒。只有贺卡时，预览显示预设的合拢卡面。用户点开后，组件才能取到获准的自制卡面、信纸和开盖图。只显示工具图片的客户端可能始终看到礼盒封面。
+
 六款预设共用约 0.82 秒的拆盒时间线。右侧绳圈先松开，右端抽出，左侧绳圈散开，丝带垂到两侧，最后盒盖绕后沿掀起。奶油红丝带读取原图集。其余五款在 `gift_present` 的包装中沿用 `motion: "hinge"` 标记，组件从原画取出蝴蝶结和吊牌，再按款式绘制松开的丝带。新增款式需要校准盒沿、丝带和吊牌。窗口卡顿时允许动作延长，避免跳帧。缺少画布时，支持图片分层动画的客户端仍能显示这五款的简化掀盖动作。
 
 仅更换卡面或信纸会保留预设的动作。机自制的整只盒子沿用合盖图和开盖图之间的过渡，无需补画动画帧。组件遇到不认识的款式或缺少解结素材，也可直接在两张图之间过渡。有额外作品时叠加小纸包。开启减少动态效果时直接显示打开状态。

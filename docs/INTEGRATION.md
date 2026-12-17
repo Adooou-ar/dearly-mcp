@@ -2,7 +2,9 @@
 
 **希望聊天关着也能送达时，请先看[自动送礼后台](AUTOMATION.md)。** 一套后台同时处理准备和送达，使用独立的提醒记录。下文的预约订阅、进聊天领取和通知列表仍适用于旧接法。请为同一数据库选择一种接法，避免两个程序争抢同一份礼物。
 
-## 三个入口
+## 聊天设置和按需接入
+
+设置工具适用于所有通用版接法。下方第 2、3 项是独立接入准备和领取的方式。已接 `startAutomation` 或 `npm run worker` 时，直接看[如何显示已送达的礼物](#自建前端显示已送达的礼物)。
 
 1. 聊天设置通过 `settings_get`、`settings_set`、`events_list`、`event_set`、`event_mode` 完成。删除用 `event_delete`，先预览范围再确认。仅按用户要求修改，有歧义先核对，保存后复述结果。自制外观和自主纪念日分别由 `allowCustomAppearance` 和 `allowAutonomousAnniversaries` 控制。二者都默认关闭。自主记录今天使用下方的专用工具。
 2. **后台准备**。在常驻后台接入 [预约模块](SCHEDULING.md)，每次启动订阅一次，收到已领取的任务后把节日资料和用户授权的记忆交给机。celebrate 必须准备，auto 可跳过。用户暂停或禁用后会阻止继续制作和送出。保留普通 `preparation_list` 供主动查看或手动准备，避免同时用另一套扫描逻辑自动开工。
@@ -87,7 +89,7 @@ const unmount = mountGift(container, {
 })
 ```
 
-自建后端通过远程 MCP 读取时，模板取自可信服务的 `resources/read` 返回的 `contents[0].text`，封面使用 `gift_present({collectionId: id})` 的完整结果。`readGift` 返回 `collection_get({giftId: id})` 结果中的礼物对象。不要把通用工具调用权限传给页面或互动作品。
+自建后端通过本地或远程 MCP 读取时，从 `tools/list` 找到 `gift_present` 的 `_meta.ui.resourceUri`，用 `resources/read` 取可信服务返回的 `contents[0].text` 作为模板。封面使用 `gift_present({collectionId: id})` 的完整结果。点击时调用 `collection_get({giftId: id})`，确认成功后将 `content` 里第一段文字解析为 JSON，返回礼物对象给 `readGift`。不要把通用工具调用权限传给页面或互动作品。
 
 ## 往年礼物和收藏
 
