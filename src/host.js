@@ -20,7 +20,7 @@ export async function watchPreparations({databasePath, onPrepare, onError = cons
     command:process.execPath, args:[fileURLToPath(new URL('./scheduler.js',import.meta.url))],
     env:{SURPRISE_BOX_DB:databasePath}
   });
-  const client = new Client({name:'surprise-box-host',version:'0.2.2'});
+  const client = new Client({name:'surprise-box-host',version:'0.2.3'});
   let closing = false, running, requested = false, retry;
   async function call(name,args={}) {
     const result = await client.callTool({name,arguments:args});

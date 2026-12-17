@@ -1,6 +1,6 @@
 {
   "name": "surprise-box-mcp",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Dearly · Private holiday plans, cards and interactive gifts over MCP",
   "type": "module",
   "private": true,

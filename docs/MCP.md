@@ -135,10 +135,10 @@ Dearly 沿用原有的包名和启动命令。已经配置过 surprise-box 的�
 
 ### 1. 下载项目并安装依赖
 
-把 `dearly-mcp-0.2.2.zip` 解压到本地，在包含 `package.json` 的目录运行 `npm ci`。如果用 Git 获取本次发布的源码，可以运行以下命令。
+把 `dearly-mcp-0.2.3.zip` 解压到本地，在包含 `package.json` 的目录运行 `npm ci`。如果用 Git 获取本次发布的源码，可以运行以下命令。
 
 ```sh
-git clone --branch v0.2.2 https://github.com/Adooou-ar/dearly-mcp.git
+git clone --branch v0.2.3 https://github.com/Adooou-ar/dearly-mcp.git
 cd dearly-mcp
 npm ci
 ```

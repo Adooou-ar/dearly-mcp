@@ -30,10 +30,10 @@
 
 ## 第一次用
 
-在 [v0.2.2 下载页](https://github.com/Adooou-ar/dearly-mcp/releases/tag/v0.2.2) 的 **Assets** 里选一份。已经收到朋友发来的 ZIP，可以直接按下面的指南安装。
+**已经拿到 ZIP？** 按文件名找到下面对应的一行，安装说明就在包里，无需访问 GitHub。还没下载的话，从 [v0.2.3 下载页](https://github.com/Adooou-ar/dearly-mcp/releases/tag/v0.2.3) 的 **Assets** 里选一份。
 
-- **云端版**　把 `dearly-chatgpt-sites-0.2.2.zip` 交给能创建私有站点的 ChatGPT，复制[安装指令](sites/README.md#初次安装)。想先看看效果，可以[演练一次](sites/README.md#先演练一次可选)。
-- **通用版**　解压 `dearly-mcp-0.2.2.zip`，按[安装指南](docs/MCP.md#安装和验证)连接。自建网站可以先[模拟一次自动送礼](docs/AUTOMATION.md#自建网站如何选)，再接自己的机。
+- **云端版**　把 `dearly-chatgpt-sites-0.2.3.zip` 交给能创建私有站点的 ChatGPT，复制[安装指令](sites/README.md#初次安装)。想先看看效果，可以[演练一次](sites/README.md#先演练一次可选)。
+- **通用版**　解压 `dearly-mcp-0.2.3.zip`，打开 [`docs/MCP.md` 的安装指南](docs/MCP.md#安装和验证)。自建网站可以先[模拟一次自动送礼](docs/AUTOMATION.md#自建网站如何选)，再接自己的机。
 
 ## 约好之后，怎么知道 TA 会来？
 
