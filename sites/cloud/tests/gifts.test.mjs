@@ -99,11 +99,11 @@ test("No past-year surprise, cannot postpone a saved gift via a new plan",async(
  assert.equal((await call("send","late",{},Date.parse("2026-12-31T16:00Z"))).newRelease,false);
 });
 test("A rehearsal that fires before sealing stays quiet, then publishes only once after unlock",async()=>{
- const slot="quiet-winter",silent={newRelease:false};
+ const slot="quiet-winter",silent={newRelease:false},wait={...silent,retry:true};
  assert.deepEqual(await call("send",slot),silent);
  const p=await call("plan",slot,{...plan,date:"rehearsal"});
  assert.equal(p.deliveryTask,null);
- assert.deepEqual(await call("send",slot),silent);
+ assert.deepEqual(await call("send",slot),wait);
  const waiting=await call("status",slot);
  assert.equal(waiting.state,"planned");
  assert.equal(waiting.deliveryTask,null);
@@ -115,7 +115,7 @@ test("A rehearsal that fires before sealing stays quiet, then publishes only onc
  assert.match(sealed.deliveryTask.prompt,/newRelease=true/);
  assert.match(sealed.deliveryTask.prompt,/静默/);
  assert.ok(!sealed.deliveryTask.prompt.includes(card.greeting));
- assert.deepEqual(await call("send",slot,{},due-1),silent);
+ assert.deepEqual(await call("send",slot,{},due-1),wait);
  assert.deepEqual((await call("status",slot,{},due-1)).deliveryTask,sealed.deliveryTask);
  assert.equal((await call("send",slot,{},suggested-300000)).message,card.greeting);
  assert.deepEqual(await call("send",slot,{},suggested),silent);
@@ -126,7 +126,7 @@ test("Future calendar gifts retain their actual midnight boundary and cancellati
  assert.equal(p.deliverAt,"2026-12-20T16:00:00.000Z");
  assert.equal(p.deliveryTask.suggestedAt,"2026-12-20T16:05:00.000Z");
  const due=Date.parse(p.deliverAt);
- assert.deepEqual(await call("send",slot,{},due),{newRelease:false});
+ assert.deepEqual(await call("send",slot,{},due),{newRelease:false,retry:true});
  assert.equal((await call("status",slot,{},due)).deliveryTask,null);
  const sealed=await call("seal",slot,card,due);
  assert.equal(sealed.deliverAt,p.deliverAt);
@@ -138,4 +138,99 @@ test("Future calendar gifts retain their actual midnight boundary and cancellati
  assert.equal(status.deliveryTask,null);
  const sameDay=await call("plan","day-zero",{...plan,days:0});
  assert.equal(sameDay.deliveryTask,null);
+});
+
+// Read the actual Site task payload. No retry may depend on a previous run
+// having access to a scheduling tool or carrying anything in memory.
+function runs(task){
+ assert.equal(task.timezone,"Asia/Shanghai");
+ const match=/^BEGIN:VEVENT\nDTSTART;TZID=Asia\/Shanghai:(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)\nRRULE:FREQ=HOURLY;COUNT=([123])\nEND:VEVENT$/.exec(task.schedule);
+ assert.ok(match,task.schedule);
+ const [,y,m,d,h,min,s,count]=match;
+ const first=Date.parse(y+"-"+m+"-"+d+"T"+h+":"+min+":"+s+"+08:00");
+ assert.equal(new Date(first).toISOString(),task.suggestedAt);
+ return Array.from({length:Number(count)},(_,i)=>first+i*3600000);
+}
+test("An early wake ends silently, the same schedule retries and further wakes cannot resend",async()=>{
+ const slot="early-once",p=await call("plan",slot,{...plan,title:"Private title",recipient:"Private name"});
+ const task=p.deliveryTask, times=runs(task), due=Date.parse(p.deliverAt);
+ assert.deepEqual(times.map(t=>(t-due)/60000),[5,65,125]);
+ assert.doesNotMatch(JSON.stringify(task),/Private|落款/);
+ assert.match(task.prompt,/retry=true/);
+ assert.match(task.prompt,/不要另约/);
+ assert.deepEqual((await call("seal",slot,card,due-day)).deliveryTask,task);
+ // Simulate a start earlier even than the five-minute margin.
+ assert.deepEqual(await call("send",slot,{},times[0]-301000),{newRelease:false,retry:true});
+ assert.equal((await call("status",slot,{},due-1)).state,"sealed");
+ const result=await call("send",slot,{},times[1]);
+ assert.equal(result.message,card.greeting);
+ assert.equal(result.retry,undefined);
+ assert.deepEqual(await call("send",slot,{},times[2]),{newRelease:false});
+ assert.equal((await call("status",slot,{},times[2])).deliveryTask,null);
+ assert.equal(sqlite.prepare("SELECT released FROM presents WHERE slot=?").get(slot).released,times[1]);
+});
+test("Default preparation survives an early wake without scheduling a second creation",async()=>{
+ const slot="prep-clock",p=await call("plan",slot,plan);
+ const at=Date.parse(p.suggestedPrepareAt)-300000;
+ assert.equal(at,Date.parse(p.prepareAt));
+ assert.equal((await call("status",slot,{},at-1)).canPrepare,false);
+ const started=await call("status",slot,{},at);
+ assert.ok(started.canPrepare);
+ assert.equal(started.suggestedPrepareAt,null);
+ assert.ok((await call("seal",slot,card,at)).saved);
+ assert.equal((await call("status",slot,{},at+1)).suggestedPrepareAt,null);
+});
+test("Late preparation still reaches the last reserved run without creating more retries",async()=>{
+ const slot="late-seal",p=await call("plan",slot,plan),times=runs(p.deliveryTask);
+ for(const at of times.slice(0,2)){
+   assert.deepEqual(await call("send",slot,{},at),{newRelease:false,retry:true});
+ }
+ const sealed=await call("seal",slot,card,times[1]+90000);
+ assert.equal(sealed.saved,true);
+ assert.deepEqual(runs(sealed.deliveryTask),[times[2]]);
+ assert.deepEqual(runs((await call("status",slot,{},times[2]-1)).deliveryTask),[times[2]]);
+ const race=await Promise.all([1,2].map(()=>call("send",slot,{},times[2])));
+ assert.deepEqual(race.map(r=>r.message).filter(Boolean),[card.greeting]);
+ assert.equal((await call("plan",slot,plan,times[2]+1)).deliveryTask,null);
+});
+test("Cancelling between runs keeps the card but makes all reserved deliveries silent",async()=>{
+ const slot="cancel-wait",times=runs((await call("plan",slot,plan)).deliveryTask);
+ assert.equal((await call("send",slot,{},times[0])).retry,true);
+ await call("seal",slot,card,times[0]+100);
+ await call("cancel",slot,{},times[0]+200);
+ for(const at of times.slice(1)){
+   assert.deepEqual(await call("send",slot,{},at),{newRelease:false});
+   assert.deepEqual(await call("send",slot,{},at,"other"),{newRelease:false});
+ }
+ const row=sqlite.prepare("SELECT state,card,released,token FROM presents WHERE slot=?").get(slot);
+ assert.equal(row.state,"cancelled");assert.ok(row.card);assert.equal(row.released,null);
+ assert.equal((await get(row.token,true)).status,404);
+});
+test("An exhausted schedule stays exhausted after late sealing or repeated status checks",async()=>{
+ const slot="bounded",times=runs((await call("plan",slot,plan)).deliveryTask);
+ assert.equal(times.length,3);
+ for(const at of times)assert.equal((await call("send",slot,{},at)).message,undefined);
+ const late=times.at(-1)+60000;
+ assert.equal((await call("seal",slot,card,late)).deliveryTask,null);
+ assert.equal((await call("status",slot,{},late+1000)).deliveryTask,null);
+ assert.equal((await call("plan",slot,plan,late+2000)).deliveryTask,null);
+ assert.equal((await call("status",slot,{},late+3000)).state,"sealed");
+});
+test("Rehearsal and zero-day tasks start after sealing and do not roll over the calendar year",async()=>{
+ for(const [slot,date,delay] of [["trial-clock","rehearsal",90000],["zero-clock","2026-12-17",0]]){
+   const p=await call("plan",slot,{...plan,date,days:0,includeToday:true});
+   assert.equal(p.deliveryTask,null);
+   const at=now+5*3600000;
+   const sealed=await call("seal",slot,card,at);
+   const times=runs(sealed.deliveryTask);
+   assert.equal(times[0],at+delay+300000);
+   assert.deepEqual(runs((await call("status",slot,{},times[0]+1)).deliveryTask),times.slice(1));
+   assert.equal((await call("send",slot,{},times[0])).message,card.greeting);
+   for(const t of times.slice(1))assert.deepEqual(await call("send",slot,{},t),{newRelease:false});
+ }
+ const at=Date.parse("2026-12-31T22:30:00+08:00"),slot="year-end";
+ await call("plan",slot,{...plan,date:"2026-12-31",includeToday:true},at);
+ const sealed=await call("seal",slot,card,at);
+ assert.deepEqual(runs(sealed.deliveryTask),[at+300000,at+3900000]);
+ assert.deepEqual(await call("send",slot,{},at+7500000),{newRelease:false});
 });
