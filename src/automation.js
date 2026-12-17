@@ -70,7 +70,7 @@ function serial(fn,signal,onError) {
 
 export function startAutomation({
   databasePath,target,onPrepare,saveOnce,notify,isOnline=()=>false,
-  onError=(_error,context)=>console.error('Surprise Box:',context?.phase||'background','needs attention'),
+  onError=(_error,context)=>console.error('Dearly:',context?.phase||'background','needs attention'),
   clock=()=>new Date(),checkMs=5000
 }={}) {
   if(!databasePath || !isAbsolute(databasePath)) throw Error('An absolute databasePath is required');

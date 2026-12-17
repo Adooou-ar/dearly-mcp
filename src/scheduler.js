@@ -14,7 +14,7 @@ const database = process.env.SURPRISE_BOX_DB;
 if (!database || !isAbsolute(database)) throw new Error('Set SURPRISE_BOX_DB to the absolute path used by the authoring MCP');
 const box = new Box(database);
 const book = new Appointments(box);
-const mcp = new McpServer({name:'surprise-box-scheduler',version:'0.2.0'});
+const mcp = new McpServer({name:'surprise-box-scheduler',version:'0.2.1'});
 const uri = 'surprise-box://preparation/agenda';
 mcp.registerResource('preparation-agenda', uri, {mimeType:'application/json'}, async () => ({
   contents:[{uri, mimeType:'application/json', text:JSON.stringify(book.snapshot())}]

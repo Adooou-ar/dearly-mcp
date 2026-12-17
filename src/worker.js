@@ -14,8 +14,8 @@ try {
   const close=async()=>{await worker.close();};
   process.once('SIGINT',close);
   process.once('SIGTERM',close);
-  console.error('Surprise Box worker started. Check automation_status in the connected chat.');
+  console.error('Dearly worker started. Check automation_status in the connected chat.');
 } catch {
-  console.error('Cannot start Surprise Box. Check the database, binding and private host configuration in docs/AUTOMATION.md.');
+  console.error('Cannot start Dearly. Check the database, binding and private host configuration in docs/AUTOMATION.md.');
   process.exitCode=1;
 }

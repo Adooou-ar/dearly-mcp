@@ -741,6 +741,6 @@ async function connect(){
   new ResizeObserver(()=>send({method:'ui/notifications/size-changed',params:{height:Math.ceil(document.body.getBoundingClientRect().height)}})).observe(document.body);
 }
 if(parent!==window)connect().catch(()=>{parcel.status.textContent='请在聊天里告诉 TA 你想拆礼物。'});
-else parcel.status.textContent='请通过小盒子打开礼物。';
+else parcel.status.textContent='请通过 Dearly 打开礼物。';
 
 </script></body></html>

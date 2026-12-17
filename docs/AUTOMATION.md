@@ -8,11 +8,13 @@
 
 ## 官端
 
+仓库现名为 Dearly。沿用原有的包名 `surprise-box-mcp`、工具名称、环境变量和数据库目录。现有服务不用改名。
+
 **使用 ChatGPT Sites 云端包时，请直接按[私有站点指南](../sites/README.md)安装和预约。** 站点使用自己的插件、收件箱和数据库。下面的本地和远程接法用于通用 MCP 包，和 Sites 版的工具名称、授权与存储位置都不同。
 
 **Claude 暂未验证。** [Cowork 的定时任务](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork)各自开启会话，需要审批的工具可能暂停或被跳过。客户端支持[互动连接器](https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude)也不等于这套礼盒已经通过实测。请先用独立测试库确认任务能读写、结果发往哪里、收礼人能否亲手拆开。不要把 ChatGPT Sites 的安装包或私人收件箱地址填进 Claude。
 
-**本地接入。** 在支持本机 STDIO 的 ChatGPT 桌面端，可以直接连接本机脚本。先按 [桌面端只读测试](../README.md#桌面端和网页端有什么区别)确认任务也能使用工具。执行本地任务时，电脑保持唤醒，桌面应用保持运行。可以要求结果回到当前聊天，实际去向以[任务配置和执行记录](https://learn.chatgpt.com/docs/automations?surface=app)为准。
+**本地接入。** 在支持本机 STDIO 的 ChatGPT 桌面端，可以直接连接本机脚本。先按 [桌面端只读测试](MCP.md#桌面端和网页端有什么区别)确认任务也能使用工具。执行本地任务时，电脑保持唤醒，桌面应用保持运行。可以要求结果回到当前聊天，实际去向以[任务配置和执行记录](https://learn.chatgpt.com/docs/automations?surface=app)为准。
 
 **远程接入。** [ChatGPT 网页端](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)和 [Claude 的远程连接](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)需要能访问并验证身份的服务。GitHub 仓库网址和电脑上的脚本路径都不能直接当服务地址。若通过安全通道访问本机，通道和本机都要在线。若全部运行在常开的服务器上，日常聊天的电脑可以关机。本项目没有替你托管账户或数据。
 
@@ -35,7 +37,7 @@
 | 只有浏览器里的静态网页，关页后没有程序运行 | 可手动使用已连接的 MCP。要离线工作，还需一个常开的进程和可以写入对话的服务。 |
 | 只需要连接官端工具 | 在已有鉴权网关后挂载下方的远程处理器。 |
 
-先按 [README](../README.md#安装和验证) 安装 Node 24+ 及依赖。试运行 `npm run demo:auto`，它用临时数据库和模拟时钟演示一次圣诞节，不调用模型、不发通知。
+先按[通用版指南](MCP.md#安装和验证) 安装 Node 24+ 及依赖。试运行 `npm run demo:auto`，它用临时数据库和模拟时钟演示一次圣诞节，不调用模型、不发通知。
 
 ### 接入 Node 后台
 

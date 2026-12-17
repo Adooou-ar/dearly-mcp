@@ -1,7 +1,7 @@
 {
   "name": "surprise-box-mcp",
-  "version": "0.2.0",
-  "description": "Private holiday plans, cards and interactive gifts over MCP",
+  "version": "0.2.1",
+  "description": "Dearly · Private holiday plans, cards and interactive gifts over MCP",
   "type": "module",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
@@ -23,7 +23,7 @@
   },
   "dependencies": { "@modelcontextprotocol/sdk": "1.32.2", "lunar-javascript": "1.7.8", "zod": "^4.0.0" },
   "files": [
-    "src", "README.md", "skills", "examples",
+    "src", "README.md", "skills", "examples", "docs/MCP.md", "sites",
     "docs/APPEARANCE.md", "docs/CRAFT_GUIDE.md", "docs/INTEGRATION.md",
     "docs/PRODUCT.md", "docs/SCHEDULING.md", "docs/WORKSHOP.md", "docs/AUTOMATION.md"
   ]

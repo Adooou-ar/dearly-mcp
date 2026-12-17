@@ -34,19 +34,20 @@ export default function Home(){
  },[testing]);
  const n=list.find(x=>x.slot===index)??list[0];
  const left=n?Math.max(0,Math.ceil((Date.parse(n.unlockAt)-now)/1000)):0;
- const title=problem==="login"?"请先登录":problem?"暂时连不上小盒子":!now?"正在查看回执":!n?"等一张纸条":left?"纸条已封好":"可以拆信了";
+ const title=problem==="login"?"请先登录":problem?"暂时连不上 Dearly":!now?"正在查看回执":!n?"等一张纸条":left?"纸条已封好":"可以拆信了";
  async function copy(value:string,label:string){
    try{await navigator.clipboard.writeText(value);setCopied(label);setText("");setTimeout(()=>setCopied(""),2200)}
    catch{setText(value)}
  }
  function save(){
    const key="note-"+crypto.randomUUID().slice(0,8);
-   copy("只用「惊喜小盒子 · 云端纸条」插件的 seal_test_note 存一张测试纸条，slot 为 "+key+"，message 写一句简短的问候。只告诉我编号和开启时间，找不到工具就说明，不要用其他方式代替。","save");
+   copy("只用「Dearly · 节日惊喜」插件的 seal_test_note 存一张测试纸条，slot 为 "+key+"，message 写一句简短的问候。只告诉我编号和开启时间，找不到工具就说明，不要用其他方式代替。","save");
  }
- function read(){copy("请只用「惊喜小盒子 · 云端纸条」插件的 open_test_note，slot 为 "+n.slot+"。返回纸条原文、随机码和回执校验结果。未到时间或找不到工具就说明，不要猜。","open")}
+ function read(){copy("请只用「Dearly · 节日惊喜」插件的 open_test_note，slot 为 "+n.slot+"。返回纸条原文、随机码和回执校验结果。未到时间或找不到工具就说明，不要猜。","open")}
  return <main>
-   <div className="brand"><i/> 惊喜小盒子 <i/></div>
-   {!problem&&!testing?<><h1 className="shelf">礼物收藏室</h1>
+   <div className="brand"><i/><img src="/dearly.svg" width="74" height="60" alt="Dearly"/><i/></div>
+   {!problem&&!testing?<><h1 className="shelf" lang="en">Dearly Collection</h1>
+    <p className="tagline" lang="en">Something lovely is in the making.</p>
     {gifts.length>0?<nav className="mail" aria-label="已经送到的礼物">{gifts.map(g=>
       <a href={"/gift?id="+g.id} key={g.id}>
         <img src={"/art/"+g.preset+(g.solo?"-cover.webp":".png")} alt="" loading="lazy"/>

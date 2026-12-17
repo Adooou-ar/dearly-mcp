@@ -72,7 +72,7 @@ function deliveryTask(row,now){
   const schedule=["BEGIN:VEVENT","DTSTART;TZID="+timezone+":"+shanghaiStamp(start),
     "RRULE:FREQ=HOURLY;COUNT="+count,"END:VEVENT"].join("\n");
   return {suggestedAt:iso(start),timezone,title:"一份小惊喜",schedule,prompt:
-    "用惊喜小盒子调用一次 surprise_send，slot 为 "+row.slot+"。仅当 newRelease=true 时，原样发出 message 一句，保留标点和表情。不附链接、编号或礼盒。其余情况静默结束，不发更新，不解释或转述工具结果。"+
+    "用 Dearly 调用一次 surprise_send，slot 为 "+row.slot+"。仅当 newRelease=true 时，原样发出 message 一句，保留标点和表情。不附链接、编号或礼盒。其余情况静默结束，不发更新，不解释或转述工具结果。"+
     "若 retry=true 或调用失败，保留原任务剩余次数。成功送出或确认无需再试时，仅在可无交互暂停本条送礼任务时暂停它，否则让它自然到期。不要另约、续期、重新制作或修改其他任务。"};
 }
 function summary(row,now){

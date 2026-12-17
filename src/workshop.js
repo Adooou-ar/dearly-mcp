@@ -22,7 +22,7 @@ export const workshopSchemas = {
   workshop_publish: z.object(key).strict(),
 };
 export const workshopDescriptions = {
-  workshop_guide:'读取礼物制作指导。自行选择当前会话已提供的工具，构思、制作、自检并保存；小盒子不提供或代调用生图、浏览器和模型，不要求人工供图或审批。',
+  workshop_guide:'读取礼物制作指导。自行选择当前会话已提供的工具，构思、制作、自检并保存。Dearly 不提供或代调用生图、浏览器和模型，不要求人工供图或审批。',
   workshop_get:'读取制作进度、素材需求、已就绪素材 URI 和最新检查。includeDraft=true 可读取完整 HTML 草稿；素材本体由宿主打包，无需抄写 base64。',
   workshop_plan_save:'保存完整贺卡和作品创意。有 senderName 时贺卡末行单独写该署名。images 是自己打算用已有工具制作的可选素材，不需要图片时省略。已有草稿后不能覆盖计划。',
   workshop_asset_add:'保存你用已有工具制作的图片。dataUrl 或 filePath 二选一；文件必须位于 workshop_guide 返回的 fileWorkspace 内。id 用稳定标识，新素材提供 alt，可在改稿中增加，最多3张。返回 HTML 素材 URI，不需要手抄大段 base64。不会调用生图服务或下载 URL。',
