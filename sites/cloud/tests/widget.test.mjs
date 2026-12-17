@@ -50,6 +50,17 @@ test("Show advertises a static MCP App and click tool stays widget-only",async()
   assert.match(file.text,/chatBridge\(/);assert.doesNotMatch(file.text,/load-gift.js|\/parcel.js|reader.css/);
   assert.equal((await rpc("resources/read",{uri:"wrong"})).error.code,-32002);
 });
+test("Discovery and the display tool explain curiosity, deferral and the original-invitation lookup",async()=>{
+  const {instructions}=(await rpc("server/discover",{})).result;
+  const init=await rpc("initialize",{protocolVersion:"2025-11-25"});
+  assert.equal(init.result.instructions,instructions);
+  const tool=(await rpc("tools/list",{})).result.tools.find(t=>t.name==="surprise_show");
+  assert.ok(tool.description.includes(instructions));
+  for(const phrase of ["是什么！","什么什么","在哪儿呀","不再问","晚点再看","只要文字提示","讨论送礼功能","不代拆"])
+    assert.ok(instructions.includes(phrase),phrase);
+  assert.match(tool.inputSchema.properties.invitation.description,/最初.*不要传用户的回应/);
+  assert.doesNotMatch(JSON.stringify(tool.inputSchema),/"reply"|"history"/);
+});
 test("First message is plain text, acceptance brings back only the intended closed gift",async()=>{
   const due=now+90000,owner="plain",invitation="屋檐上落雪了！我还给你藏了份礼物，要看看吗？🎄";
   const first={slot:"snow-fir"},second={slot:"snow-star"};
@@ -65,7 +76,8 @@ test("First message is plain text, acceptance brings back only the intended clos
     assert.deepEqual(sent.structuredContent,{state:"released",newRelease:true,greeting,message:greeting});
     assert.doesNotMatch(JSON.stringify(sent),/https?:|\/gift\?|secret-body|snow-(fir|star)|"link"/);
   }
-  for(const args of [{invitation:""},{invitation:"要！"},{invitation:invitation.slice(0,10)},
+  for(const args of [{invitation:""},{invitation:"要！"},{invitation:"是什么！"},{invitation:"要不要现在拆开看看？"},
+    {invitation,reply:"是什么！"},{invitation:invitation.slice(0,10)},
     {invitation:null},{invitation:[invitation]},{invitation,...second},{invitation,link:"bad"}])
     assert.ok((await show(args,owner,due)).isError);
   assert.ok((await show({invitation},"other",due)).isError);

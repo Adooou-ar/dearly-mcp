@@ -17,13 +17,20 @@ function giftToken(link){
   const token=link.slice(linkPrefix.length);
   return tokenPattern.test(token)?token:null;
 }
+// The host sees the conversation. Keep the user's reply out of the lookup
+// entirely: the only text we need is the original invitation we issued.
+export const giftReplyGuidance =
+  "用户在回应本对话里已送出的礼物邀请时，答应、想看、好奇送了什么或在哪里，都直接调用 surprise_show，展示一次合上的贺卡或礼盒。"+
+  "例如「是什么！」「什么什么」「里面藏了啥」「在哪儿呀」「好好奇」「要！」「给我看看」。按上下文理解，不需要口令，不再问要不要看，不剧透、不代拆。"+
+  "拒绝、暂缓（如「是什么呀，晚点再看」）或只要文字提示时不展示。无关提问、引用例句或讨论送礼功能也不触发。";
 export const presentationTools = [
   {
     name:"surprise_show",title:"在聊天里展示礼物",
-    description:"Use when the user accepts a gift invitation in this chat (e.g. “要！”, “哪里哪里 给我看看”, “拿出来吧”, “拆礼物”) or requests a received gift again. Copy the assistant's original invitation into invitation. For older linked messages use link instead. Show the closed gift once, leave opening to the recipient. Keep the returned link for fallback. If unclear ask which gift. Never send again. Skip unrelated replies, declines and “晚点再看”.",
+    description:"Use this when a recipient responds to a gift invitation with curiosity (e.g. “What is it?”), accepts it or asks to see a received gift again. "+
+      giftReplyGuidance+"用最初的邀请原文定位礼物。已有展示时仅在对方要求重看时再展示。指代不清才问是哪份。不要重送，链接仅作备用。",
     inputSchema:{type:"object",additionalProperties:false,minProperties:1,maxProperties:1,
       properties:{
-        invitation:{type:"string",minLength:1,maxLength:110,description:"The exact earlier plain-text gift invitation from the assistant, including punctuation and emoji. Not the user's reply. No link or slot needed."},
+        invitation:{type:"string",minLength:1,maxLength:110,description:"逐字复制助手最初送礼的那句邀请，保留标点和表情。中间有追问也要找到原句。不要传用户的回应或后来的解释。仅传此项即可。"},
         link:{type:"string",maxLength:512,description:"For an older linked gift, copy its exact private /gift?id=… URL, without Markdown or opening it. Omit other fields."},
         ...slotSchema.properties
       }},

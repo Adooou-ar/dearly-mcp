@@ -24,7 +24,7 @@ export const giftTools=[
     extra:str(64000,"Only for text or html. Standalone mobile HTML, inline CSS/JS/SVG, no links, remote assets, forms, local paths or nested gift boxes. Optional illustration uses one {{illustration}} placeholder."),
     illustration:imageParam
   },["greeting","card","preset","kind"]),
-  tool("surprise_send","到时送出礼物","Release only when due. If newRelease=true, post only message verbatim as plain text. Otherwise end silently with no user-facing update. retry=true means keep the remaining scheduled attempts. Never create or extend a schedule from a delivery run. Never post status, diagnostics, links, IDs or a widget in the invitation. When the recipient later accepts, use surprise_show, never send again."),
+  tool("surprise_send","到时送出礼物","Release only when due. If newRelease=true, post only message verbatim as plain text. Otherwise end silently with no user-facing update. retry=true means keep the remaining scheduled attempts. Never create or extend a schedule from a delivery run. Never post status, diagnostics, links, IDs or a widget in the invitation. For later replies accepting the invitation or asking what the surprise is, use surprise_show without asking again. Never resend."),
   tool("surprise_cancel","停用这次送礼","Only when explicitly requested. Permanently stop an unreleased occasion, retaining any unsent content. Cannot revoke an already released gift.")
 ];
 giftTools.find(t=>t.name==="surprise_seal")._meta={"openai/fileParams":["illustration"]};
