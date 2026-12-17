@@ -17,7 +17,7 @@
 | 聊天方式 | 选哪个包 | 能主动送礼吗？ |
 | --- | --- | --- |
 | **ChatGPT 官端** | [ChatGPT 云端版](sites/README.md#初次安装) | 已实测。需要私有 Sites 和能调用插件的云端任务。约好后可以关电脑。 |
-| **其他官端** | [通用版](docs/MCP.md#其他官端) | 先看应用是否支持 MCP 和定时调用。能不能主动发到聊天里取决于平台，Claude 暂未实测。 |
+| **其他官端** | [通用版](docs/MCP.md#其他官端) | 取决于平台能否定时调用 MCP 并主动发消息。 |
 | **自建前端** | [通用版](docs/AUTOMATION.md#自建网站如何选) | 接好后台后可送到指定对话，正在聊重要的事时也能稍后再送。已通过模拟测试。 |
 
 [下载 v0.2.1](https://github.com/Adooou-ar/dearly-mcp/releases/tag/v0.2.1) · 云端版选 `dearly-chatgpt-sites`，通用版选 `dearly-mcp`。收到朋友分享的 ZIP 就可以直接用。

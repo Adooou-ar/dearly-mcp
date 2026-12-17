@@ -12,16 +12,16 @@
 
 **使用 ChatGPT Sites 云端包时，请直接按[私有站点指南](../sites/README.md)安装和预约。** 站点使用自己的插件、收件箱和数据库。下面的本地和远程接法用于通用 MCP 包，和 Sites 版的工具名称、授权与存储位置都不同。
 
-**Claude 暂未验证。** [Cowork 的定时任务](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork)各自开启会话，需要审批的工具可能暂停或被跳过。客户端支持[互动连接器](https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude)也不等于这套礼盒已经通过实测。请先用独立测试库确认任务能读写、结果发往哪里、收礼人能否亲手拆开。不要把 ChatGPT Sites 的安装包或私人收件箱地址填进 Claude。
+**其他官端。** 先用独立测试库确认定时任务能否读写礼物、结果发往哪个对话，再试试能否[在聊天里点开礼盒](MCP.md#能直接在聊天里拆礼物吗)。需要人工审批的工具可能会让任务停下来。
 
 **本地接入。** 在支持本机 STDIO 的 ChatGPT 桌面端，可以直接连接本机脚本。先按 [桌面端只读测试](MCP.md#桌面端和网页端有什么区别)确认任务也能使用工具。执行本地任务时，电脑保持唤醒，桌面应用保持运行。可以要求结果回到当前聊天，实际去向以[任务配置和执行记录](https://learn.chatgpt.com/docs/automations?surface=app)为准。
 
-**远程接入。** [ChatGPT 网页端](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)和 [Claude 的远程连接](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)需要能访问并验证身份的服务。GitHub 仓库网址和电脑上的脚本路径都不能直接当服务地址。若通过安全通道访问本机，通道和本机都要在线。若全部运行在常开的服务器上，日常聊天的电脑可以关机。本项目没有替你托管账户或数据。
+**远程接入。** 使用[远程 MCP](#给官端提供远程-mcp)时，应用需要能访问服务并验证身份。GitHub 仓库网址和电脑上的脚本路径都不能直接当服务地址。若通过安全通道访问本机，通道和本机都要在线。若全部运行在常开的服务器上，日常聊天的电脑可以关机。本项目没有替你托管账户或数据。
 
 1. 先连接自己的服务。用 `settings_get` 和 `events_list` 核对所用日历、时区、`prepareOn` 和 `nextDate`。确认客户端允许必要的写入工具。
 2. 有平台任务功能时，先验证那个任务能否调用这条连接、授权写入和私下工作。能用再按这两个日期分别安排一次准备和一次提醒。只做一组，不要与已经运行的自动后台重复。日期、时区或提前天数变化后，要同步修改平台任务。
 3. 若平台需要逐次确认、会公开工具参数或会把工作内容发回聊天，先考虑是否接受剧透。无法私下制作时，进入准备期自己说「请用小盒子准备最近那个日子的礼物，存好后别告诉我内容」。节日当天说「把今天的小盒子拿出来，我想自己拆」。
-4. [ChatGPT 的任务](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt)可以在指定时间前后约五分钟启动。[Claude Cowork 的任务](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork)各自开启独立会话。账号、工具权限和任务能力因平台而异。连上小盒子不会自行创建平台任务，也不代表能以 TA 的身份往任意旧对话写消息。
+4. [ChatGPT 的任务](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt)可以在指定时间前后约五分钟启动。部分平台会另开任务对话。连上小盒子不会自行创建平台任务，也不代表能以 TA 的身份往任意旧对话写消息。
 
 可用的任务提示示例，日期由你在平台界面设置。先确认工具清单和实际权限，再启用任务。
 
