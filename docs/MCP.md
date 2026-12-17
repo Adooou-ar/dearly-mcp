@@ -52,8 +52,9 @@
 
 假如 TA 为你写了张圣诞贺卡，还做了一棵可以装饰的圣诞树。
 
-- **拆礼盒、读贺卡。** 当 TA 调用 `gift_present` 时，支持 [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) 的应用可以直接在聊天里显示合上的礼盒。如果应用还允许礼盒调用领取工具，你就能点开它、看拆盒动画、读贺卡和文字礼物。
-- **装饰圣诞树。** 通用版的礼盒组件遇到 HTML 作品时只显示提示。要直接在聊天里玩，前端还得接入[独立的互动作品展示区](INTEGRATION.md#互动礼物布局)。
+- **拆礼盒、读贺卡。** 当 TA 调用 `gift_present` 时，支持 [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) 的应用可以显示合上的礼盒。应用还要允许礼盒调用领取工具，你才能点开它。只有贺卡时直接展开卡片。
+- **装饰圣诞树。** 点「拆小纸包」就能在聊天里玩，前提是平台允许礼盒在隔离窗口中运行互动作品。同一个礼盒里，放回去读贺卡再回来，刚挂上的装饰还在。刷新或关闭聊天后，游戏进度可能重置。
+- **遇到打不开的提示。** 可以先读贺卡，再到能打开互动作品的客户端连接同一份礼物库。自建前端可直接接入[随包提供的礼盒组件](INTEGRATION.md#自建前端显示已送达的礼物)。
 - **聊天里只有图片或文字。** 告诉 TA「拆开吧，念给我听」，就可以请 TA 取出并读出贺卡。
 
 ### 注意事项
@@ -124,10 +125,10 @@ Dearly 沿用原有的包名和启动命令。已经配置过 surprise-box 的�
 
 ### 1. 下载项目并安装依赖
 
-把 `dearly-mcp-0.2.1.zip` 解压到本地，在包含 `package.json` 的目录运行 `npm ci`。如果用 Git 获取本次发布的源码，可以运行以下命令。
+把 `dearly-mcp-0.2.2.zip` 解压到本地，在包含 `package.json` 的目录运行 `npm ci`。如果用 Git 获取本次发布的源码，可以运行以下命令。
 
 ```sh
-git clone --branch v0.2.1 https://github.com/Adooou-ar/dearly-mcp.git
+git clone --branch v0.2.2 https://github.com/Adooou-ar/dearly-mcp.git
 cd dearly-mcp
 npm ci
 ```

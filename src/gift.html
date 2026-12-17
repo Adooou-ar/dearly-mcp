@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="frame-src about:; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>给你的小惊喜</title>
 
@@ -27,13 +28,14 @@
     </div>
   </div>
   <div class="parcel-reader" hidden>
+    <template class="work-template"><iframe class="creation" sandbox="allow-scripts" title="另一份礼物" referrerpolicy="no-referrer" hidden></iframe></template>
     <div class="stationery">
       <img class="paper" alt="">
       <div role="region" aria-label="礼物正文" class="writing" aria-live="polite"></div>
       <div class="folding" aria-hidden="true"><img alt=""></div>
     </div>
     <div class="parcel-actions">
-      <button type="button" class="action return-box">回到礼盒</button>
+      <button type="button" class="action return-box">放回盒子</button>
       <button type="button" class="action primary switch-item">拆小纸包</button>
     </div>
   </div>
@@ -48,6 +50,9 @@
 #surprise-parcel button:disabled{cursor:wait}
 #surprise-parcel img{display:block;max-width:none;pointer-events:none;user-select:none;width:100%}
 #surprise-parcel .parcel-stage{position:relative;width:min(94%,326px);aspect-ratio:1;margin-inline:auto}
+#surprise-parcel .solo-view .parcel-stage{width:min(76%,230px);aspect-ratio:4/5;margin-block:12px}
+#surprise-parcel .solo-view .lid{transform:none!important}
+#surprise-parcel .creation{display:block;border:0;border-radius:14px;margin:0 auto 6px;width:min(100%,446px);height:clamp(420px,145vw,660px);background:#fff8ec;color-scheme:light}
 #surprise-parcel :is(.parcel-img,.parcel-unwrap,.opened-box,.parcel-clip,.unwrap){position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #surprise-parcel .parcel-img{object-fit:contain}
 #surprise-parcel .unwrap{pointer-events:auto;border-radius:18px}
@@ -75,7 +80,8 @@
 #surprise-parcel .stationery{width:min(98%,336px);aspect-ratio:5/7;position:relative;margin:0 auto 12px;background:#fff1db;border-radius:5%;box-shadow:1px 4px 10px #43291420;container-type:inline-size}
 #surprise-parcel .stationery :is(.paper,.folding,.folding img){position:absolute;inset:0;height:100%;border-radius:5%;backface-visibility:hidden}
 #surprise-parcel .folding{transform-origin:left center;pointer-events:none;transform:rotateY(-180deg)}
-#surprise-parcel .writing{position:absolute;inset:var(--insets,17% 13% 18%);text-align:start;font:clamp(14px,5cqi,17px)/1.8 Georgia,"Songti SC","SimSun",serif;white-space:pre-wrap;color:#493326;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c59b74 transparent}
+#surprise-parcel .writing{position:absolute;inset:var(--insets,17% 13% 18%);text-align:start;font:clamp(14px,5cqi,17px)/1.8 Georgia,"Songti SC","SimSun",serif;white-space:pre-wrap;color:#493326;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+#surprise-parcel .writing::-webkit-scrollbar{display:none}
 #surprise-parcel .writing.short{text-align:center;align-content:safe center}
 #surprise-parcel .parcel-status{margin:8px 12px;font-size:14px}
 #surprise-parcel .parcel-status:empty{display:none}
@@ -97,6 +103,7 @@
 </style>
 <script>
 'use strict';
+/* inline-layout */
 // Registration in the original cover's 462-unit design space. Each charm
 // stays attached to its own string. RGB samples describe paper and silk.
 const bindings={
@@ -472,10 +479,43 @@ function parcelView(requestGift,remember=()=>{}){
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   const colors={'cream':'#963e2a','berry-pink':'#9e485c','starry-blue':'#334660','teal-coral':'#056669','christmas-holly':'#225037','lily-green':'#4b6036'};
   let current,art,gift,view,revision=0;
+  let work,stopLayout,readyTimer;
+  function discardWork(){
+    clearTimeout(readyTimer);
+    stopLayout?.();
+    work?.remove();
+    stopLayout=work=null;
+  }
+  function showWork(){
+    if(work){work.hidden=false;return}
+    // A template owns an inert document without a window. Bind the layout
+    // listener to this viewer's document before the gift sends its first event.
+    const frame=document.importNode(get('work-template').content.firstElementChild,true);
+    if(!('sandbox' in frame) || !('srcdoc' in frame)) throw Error('Isolated documents unavailable');
+    work=frame;
+    frame.hidden=false;
+    stopLayout=observeGiftLayout(frame,({height})=>{
+      if(frame===work)frame.style.height=height?Math.max(160,Math.min(700,height))+'px':'';
+    },()=>clearTimeout(readyTimer));
+    // Set the entire policy and the document before attaching the frame.
+    frame.srcdoc=giftDocument(gift.content,{notifyReady:true});
+    readyTimer=setTimeout(()=>{
+      if(frame!==work)return;
+      discardWork();
+      if(view==='extra')unavailable();
+    },4500);
+    reader.prepend(frame);
+  }
+  function unavailable(){
+    get('stationery').hidden=false;
+    get('writing').textContent='这里暂时打不开互动作品。贺卡还可以读，也可以换到支持互动礼物的应用里再试。';
+  }
   const webp=bytes=>typeof bytes==='string' && bytes ? 'data:image/webp;base64,'+bytes : '';
   const png=src=>typeof src==='string' && src.startsWith('data:image/png;base64,') ? src : '';
   function clean(){
     revision++;
+    discardWork();
+    get('stationery').hidden=false;
     get('lift-fallback')?.remove();
     current=art=gift=null;
     view='closed';
@@ -494,16 +534,21 @@ function parcelView(requestGift,remember=()=>{}){
     open.disabled=unwrap.disabled=false;
   }
   function preview(result){
+    if(current?.giftId && result?.structuredContent?.giftId===current.giftId &&
+       result.structuredContent.collected===current.collected && (gift || unwrap.disabled))return;
     clean();
     const cover=result?.content?.find(c=>c.type==='image' && c.mimeType==='image/png');
     current=result?.structuredContent;
     if(!current?.giftId || !cover?.data){status.textContent='现在没有可以拆的新礼物。';return}
     art=result._meta?.['surprise/packaging'] || {};
-    lid.src='data:image/png;base64,'+cover.data;
+    const solo=current.solo===true && !!art.cover;
+    scene.classList.toggle('solo-view',solo);
+    unwrap.setAttribute('aria-label',solo?'展开贺卡':'拆开礼盒');
+    lid.src=solo?webp(art.cover):'data:image/png;base64,'+cover.data;
     root.style.setProperty('--tint',colors[art.preset]||colors.cream);
     seatCover(lid,hingeFor(art));
     lid.classList.toggle('tied',art.preset==='cream' && !!art.steps);
-    open.textContent=current.collected?'再拆一次':'拆开礼盒';
+    open.textContent=solo?'展开贺卡':current.collected?'再拆一次':'拆开礼盒';
     controls(false);
     scene.hidden=false;
   }
@@ -589,7 +634,11 @@ function parcelView(requestGift,remember=()=>{}){
     // to the animation. Always paint the first pose before advancing it.
     let previous,ms=0;
     while(key===revision && !reduced()){
-      const now=await new Promise(done=>requestAnimationFrame(done));
+      const now=await new Promise(done=>{
+        const timeout=setTimeout(()=>{cancelAnimationFrame(id);done(null)},550);
+        const id=requestAnimationFrame(stamp=>{clearTimeout(timeout);done(stamp)});
+      });
+      if(now===null)return;
       if(key!==revision || reduced())return;
       if(previous!==undefined)ms+=Math.min(32,Math.max(0,now-previous));
       previous=now;
@@ -614,7 +663,7 @@ function parcelView(requestGift,remember=()=>{}){
       applyArt();
       // A text-only bridge may strip tool metadata. Never discard an
       // already claimed letter just because the wrapping is unavailable.
-      if(!art.open || !art.cover){read(false,save,!instant);return}
+      if(next.kind==='card' || !art.open || !art.cover){controls(false);read(false,save,!instant);return}
       const animate=!instant && !reduced();
       const assets=[get('interior'),get('note img'),get('bundle img'),lid];
       const roll=animate && lid.classList.contains('tied') && !inside.classList.contains('custom');
@@ -644,7 +693,7 @@ function parcelView(requestGift,remember=()=>{}){
     }
   }
   function fitWriting(){
-    if(reader.hidden)return;
+    if(reader.hidden || get('stationery').hidden)return;
     const words=get('writing');
     words.style.lineHeight='';
     words.style.fontSize='';
@@ -663,33 +712,40 @@ function parcelView(requestGift,remember=()=>{}){
   }
   new ResizeObserver(fitWriting).observe(get('stationery'));
   function read(isExtra,save=true,moveFocus=true){
-    if(!gift)return;
+    if(!gift || (isExtra && gift.kind==='card'))return;
     view=isExtra?'extra':'card';
     const words=get('writing');
-    words.textContent=!isExtra ? gift.card : gift.kind==='text' ? gift.content :
-      '还有一件互动作品，请在支持互动礼物的应用中打开。';
+    const interactive=isExtra && gift.kind==='html';
+    if(work)work.hidden=!interactive;
+    get('stationery').hidden=interactive;
+    words.textContent=!isExtra ? gift.card : gift.kind==='text' ? gift.content : '';
     words.classList.toggle('short',isExtra && gift.content?.length<100 && gift.kind==='text');
     words.setAttribute('aria-label',isExtra?'小纸包里的礼物':'贺卡正文');
     const fold=get('folding');
     fold.hidden=isExtra || !art.cover;
     fold.classList.remove('unfold');
     scene.hidden=true;reader.hidden=false;
+    if(interactive){
+      try{showWork()}catch{discardWork();unavailable()}
+    }
     fitWriting();
     words.scrollTop=0;
     if(!fold.hidden){void fold.offsetWidth;fold.classList.add('unfold')}
-    toggle.hidden=gift.kind==='card';
+    toggle.hidden=gift.kind==='card'||!inside.hidden;
     toggle.textContent=isExtra?'读贺卡':'拆小纸包';
-    get('return-box').textContent=inside.hidden?'合上礼盒':'回到礼盒';
+    get('return-box').textContent=gift.kind==='card'?'合上贺卡':'放回盒子';
     if(save)remember(view);
     if(moveFocus)focus(get('return-box'));
   }
   function back(){
+    const fromWork=view==='extra';
+    if(work)work.hidden=true;
     if(reader.hidden || inside.hidden){
       controls(false);view='closed';
-      open.textContent='再拆一次';
+      open.textContent=gift?.kind==='card'?'展开贺卡':'再拆一次';
     }else view='inside';
     reader.hidden=true;scene.hidden=false;
-    remember(view);focus(inside.hidden?open:showNote);
+    remember(view);focus(inside.hidden?open:fromWork?showExtra:showNote);
   }
   note.onclick=showNote.onclick=()=>read(false);
   extra.onclick=showExtra.onclick=()=>read(true);
@@ -719,11 +775,12 @@ function request(method,params){
   });
 }
 async function connect(){
-  addEventListener('message',event=>{
+  const observer=new ResizeObserver(()=>send({method:'ui/notifications/size-changed',params:{height:Math.ceil(document.body.getBoundingClientRect().height)}}));
+  function receive(event){
     if(event.source!==parent||event.data?.jsonrpc!=='2.0')return;
     const m=event.data;
     if(!parentURL){
-      if(m.id!==1||!m.result?.protocolVersion)return;
+      if(m.id!==1||!pending.has(1)||!m.result?.protocolVersion)return;
       parentURL=event.origin==='null'?'*':event.origin;
       if('Origin' in globalThis){try{parentOrigin=Origin.from(event)}catch{}}
     }
@@ -734,11 +791,19 @@ async function connect(){
       m.error?p.reject(m.error):p.resolve(m.result);
     }
     if(m.method==='ui/notifications/tool-result')parcel.preview(m.params);
-    if(m.method==='ui/resource-teardown'){parcel.clean();send({id:m.id,result:{}})}
-  });
+    if(m.method==='ui/resource-teardown'){
+      observer.disconnect();
+      removeEventListener('message',receive);
+      parcel.clean();
+      for(const job of pending.values()){clearTimeout(job.timer);job.reject(Error('closed'))}
+      pending.clear();
+      send({id:m.id,result:{}});
+    }
+  }
+  addEventListener('message',receive);
   await request('ui/initialize',{appInfo:{name:'surprise-box',version:'1.0.0'},appCapabilities:{},protocolVersion:'2026-01-26'});
   send({method:'ui/notifications/initialized',params:{}});
-  new ResizeObserver(()=>send({method:'ui/notifications/size-changed',params:{height:Math.ceil(document.body.getBoundingClientRect().height)}})).observe(document.body);
+  observer.observe(document.body);
 }
 if(parent!==window)connect().catch(()=>{parcel.status.textContent='请在聊天里告诉 TA 你想拆礼物。'});
 else parcel.status.textContent='请通过 Dearly 打开礼物。';

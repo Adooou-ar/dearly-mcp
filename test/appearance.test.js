@@ -154,7 +154,7 @@ test('all five themed boxes untie both loops before lifting, even after a stalle
       if(!elements.has(selector))elements.set(selector,{
         style:{setProperty(){},removeProperty(){}},dataset:{},
         classList:{toggle(){},contains(){return false}},
-        decode:async()=>{},focus(){},remove(){},getContext:()=>ctx
+        decode:async()=>{},focus(){},remove(){},setAttribute(){},getContext:()=>ctx
       });
       return elements.get(selector);
     },
@@ -167,13 +167,13 @@ test('all five themed boxes untie both loops before lifting, even after a stalle
     playWrap=(...args)=>{frames.push(args[2]);animate(...args)};
     ribbonPoses=(_,binding)=>pose=>{if(binding)poses.push(pose)};
     parcelView;`,{
-    frames,poses,Path2D:class{lineTo(){} closePath(){}},document:{getElementById:()=>root},matchMedia:()=>({matches:false}),
+    frames,poses,setTimeout,clearTimeout,Path2D:class{lineTo(){} closePath(){}},document:{getElementById:()=>root},matchMedia:()=>({matches:false}),
     ResizeObserver:class{observe(){}},requestAnimationFrame:callback=>callback(now+=810)
   });
   for(const preset of appearancePresets.filter(id=>id!=='cream')){
     const {box}=setup(t);
     box.run('gift_appearance_save',{...key,appearance:{preset}});
-    box.run('gift_save',gift);
+    box.run('gift_save',{...gift,kind:'text',content:'A poem inside the box'});
     const envelope=present(box);
     const parcel=view(async()=>box.run('delivery_claim',{giftId:envelope.structuredContent.giftId}).gift);
     frames.length=poses.length=0;

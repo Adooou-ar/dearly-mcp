@@ -1,6 +1,6 @@
 {
   "name": "surprise-box-mcp",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Dearly · Private holiday plans, cards and interactive gifts over MCP",
   "type": "module",
   "private": true,
@@ -19,7 +19,7 @@
     "test": "node --test",
     "demo:schedule": "node examples/schedule.js",
     "demo:mobile": "node examples/mobile.js",
-    "check": "node --check src/server.js && node --check src/mcp.js && node --check src/automation.js && node --check src/timing.js && node --check src/api-adapter.js && node --check src/remote.js && node --check src/worker.js && node --check src/delivery.js && node --check src/core.js && node --check src/remake.js && node --check src/present.js && node --check src/days.js && node --check src/delete-event.js && node --check src/workshop.js && node --check src/files.js && node --check src/appearance.js && node --check src/appointments.js && node --check src/watch.js && node --check src/scheduler.js && node --check src/host.js && node --check src/layout.js"
+    "check": "node --check src/server.js && node --check src/mcp.js && node --check src/automation.js && node --check src/timing.js && node --check src/api-adapter.js && node --check src/remote.js && node --check src/worker.js && node --check src/delivery.js && node --check src/core.js && node --check src/remake.js && node --check src/present.js && node --check src/days.js && node --check src/delete-event.js && node --check src/workshop.js && node --check src/files.js && node --check src/appearance.js && node --check src/appointments.js && node --check src/watch.js && node --check src/scheduler.js && node --check src/host.js && node --check src/layout.js && node --check src/viewer.js && node --check src/mount.js && node --check sites/make-wrapping.mjs"
   },
   "dependencies": { "@modelcontextprotocol/sdk": "1.32.2", "lunar-javascript": "1.7.8", "zod": "^4.0.0" },
   "files": [

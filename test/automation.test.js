@@ -58,10 +58,16 @@ test('holiday with closed chat: prepare once, deliver at Shanghai midnight, remi
   await a.checkNow();
   assert.equal(messages.size,0);
   assert.deepEqual(call('collection_list'),[]);
+  const id=box.db.prepare('SELECT id FROM gifts WHERE day=?').get(card.date).id;
+  assert.throws(()=>a.giftPreview(id),/Delivered gift not found/);
+  assert.throws(()=>a.giftPreview(),/ID is required/);
   at('2026-12-25T00:00:00+08:00');
   await a.checkNow();
   const [row]=messages.values();
   assert.deepEqual(row,{id:row.id,time:Date.parse('2026-12-24T16:00:00Z'),target,role:'assistant',greeting:result.greeting});
+  const preview=a.giftPreview(row.id);
+  assert.deepEqual(preview.structuredContent,{giftId:id,collected:true,solo:false});
+  assert.ok(!JSON.stringify(preview).includes('雪'));
   assert.equal(a.readGift(row.id).content,result.content);
   assert.equal(pushes.length,0);
   await a.close();

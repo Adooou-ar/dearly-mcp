@@ -153,6 +153,10 @@ test('real stdio can show an unspoiled box, replace it, and open only the reques
   const view=(await client.readResource({uri})).contents[0];
   assert.equal(view.mimeType,'text/html;profile=mcp-app');
   assert.match(view.text,/ui\/notifications\/tool-result/);
+  assert.match(view.text,/sandbox="allow-scripts"/);
+  assert.doesNotMatch(view.text,/allow-same-origin|allow-popups|allow-top-navigation|inline-layout/);
+  assert.match(view.text,/function giftDocument\(/);
+  assert.equal(view.text.match(/<\/script>/gi).length,1);
   await tool('event_set',event);
   await tool('event_set',{...event,id:'z',name:'旧事'});
   const slot={eventId:event.id,date:today};
@@ -160,6 +164,7 @@ test('real stdio can show an unspoiled box, replace it, and open only the reques
   const cover=async(args={})=>client.callTool({name:'gift_present',arguments:args});
   const result=await cover();
   assert.equal(result.structuredContent.giftId,first.giftId);
+  assert.equal(result.structuredContent.solo,true);
   assert.equal(result.content[1].mimeType,'image/png');
   assert(!JSON.stringify(result).includes('secret card'));
   await tool('event_mode',{id:'z',mode:'disabled'});

@@ -20,7 +20,7 @@
 | **其他官端** | [通用版](docs/MCP.md#其他官端) | 取决于平台能否定时调用 MCP 并主动发消息。 |
 | **自建前端** | [通用版](docs/AUTOMATION.md#自建网站如何选) | 接好后台后可送到指定对话，正在聊重要的事时也能稍后再送。已通过模拟测试。 |
 
-[下载 v0.2.1](https://github.com/Adooou-ar/dearly-mcp/releases/tag/v0.2.1) · 云端版选 `dearly-chatgpt-sites`，通用版选 `dearly-mcp`。收到朋友分享的 ZIP 就可以直接用。
+[下载 v0.2.2](https://github.com/Adooou-ar/dearly-mcp/releases/tag/v0.2.2) · 云端版选 `dearly-chatgpt-sites`，通用版选 `dearly-mcp`。收到朋友分享的 ZIP 就可以直接用。
 
 **第一次用？** ChatGPT 用户把云端版 ZIP 交给 TA，复制[这段安装指令](sites/README.md#初次安装)。安装好后，记得确认「制作」和「送礼」两项任务都约上了。其他用户先看[通用版指南](docs/MCP.md)。
 

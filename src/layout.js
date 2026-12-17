@@ -7,7 +7,7 @@ const channel = 'surprise-box:layout:1';
 const frameStyles = `
   html, body, body * { scrollbar-width: none !important; }
   ::-webkit-scrollbar { display: none !important; }
-  html[data-box-mode] body { margin: 0; }
+  body { margin: 0; }
   [data-surprise-layout="adaptive"] { margin-block: 0; box-sizing: border-box; }
   [data-surprise-layout="reading"] {
     box-sizing: border-box; max-inline-size: min(100%, 68ch); margin-inline: auto;
@@ -51,18 +51,30 @@ const frameScript = `
 `;
 
 // Use only as srcdoc of an iframe sandboxed with allow-scripts and no same-origin permission.
-export function giftDocument(html) {
+export function giftDocument(html, {notifyReady=false}={}) {
   const optIn = html.includes('data-surprise-layout');
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><style>${frameStyles}</style>${optIn ? '<script>'+frameScript+'</script>' : ''}</head><body>${html}</body></html>`;
+  const ready=notifyReady ? `addEventListener('DOMContentLoaded',()=>parent.postMessage({type:'${channel}',ready:true},'*'),{once:true});` : '';
+  const bridge=ready+(optIn?frameScript:'');
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"><style>${frameStyles}</style>${bridge ? '<script>'+bridge+'</script>' : ''}</head><body>${html}</body></html>`;
 }
 
-export function observeGiftLayout(frame, update) {
+export function observeGiftLayout(frame, update, onReady) {
   const win = frame.ownerDocument.defaultView;
-  let pending = 0, last;
+  let pending = 0, last, pinned;
   function receive(event) {
     if (!frame.contentWindow || event.source !== frame.contentWindow || event.origin !== 'null') return;
     const msg = event.data;
-    if (msg?.type !== channel || !giftLayouts.includes(msg.mode)) return;
+    if (msg?.type !== channel) return;
+    // Opaque origins all serialize to "null". Always require the exact window.
+    if(win.Origin?.from){
+      try {
+        const origin=win.Origin.from(event);
+        if(!origin.opaque || (pinned && !pinned.isSameOrigin(origin)))return;
+        pinned=origin;
+      } catch {return}
+    }
+    if(msg.ready===true){onReady?.();return}
+    if(!giftLayouts.includes(msg.mode)) return;
     if (!Number.isFinite(msg.height) || msg.height < 0) return;
     last = {mode:msg.mode, height:msg.mode === 'adaptive' && msg.height > 0
       ? Math.min(4096, Math.ceil(msg.height)) : null};

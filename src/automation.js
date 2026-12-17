@@ -5,6 +5,7 @@ import { Appointments } from './appointments.js';
 import { watchAppointments } from './watch.js';
 import { deliverDue, deliverySnapshot, rememberGreeting, sendReminders } from './delivery.js';
 import { beginTurn, endTurn } from './timing.js';
+import { present } from './present.js';
 
 function bind(box,target) {
   const digest=createHash('sha256').update(JSON.stringify([target.companionId,target.conversationId])).digest('hex');
@@ -134,6 +135,10 @@ export function startAutomation({
     },
     status:()=>box.run('automation_status'),
     nextDeliveryAt:()=>deliverySnapshot(box).nextAt,
+    giftPreview(giftId) {
+      if(!giftId)throw Error('A delivered gift ID is required');
+      return present(box,{collectionId:giftId});
+    },
     readGift:giftId=>box.run('collection_get',{giftId}),
     markOpened(giftId) {
       return box.db.prepare(`UPDATE delivery_outbox SET opened_at=coalesce(opened_at,?),push_due=0

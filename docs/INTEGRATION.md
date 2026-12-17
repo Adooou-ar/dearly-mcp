@@ -65,9 +65,29 @@ export async function onChatReady(client, messages, chatId) {
 ## 在对话中发礼盒
 
 - 用户在线时，机可以调用 `gift_present({})`。它只取今年、已到期、未被领取占用的第一份，返回一句提示、一个 PNG 和 `structuredContent.giftId`，不会启动领取、写消息或确认送达。重看已收礼物时用 `gift_present({collectionId})`。
-- 支持 [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) 的客户端通过 `_meta.ui.resourceUri` 读取 `ui://surprise-box/gift-v6.html`，把完整工具结果交给组件，保留 `content`、`structuredContent` 和 `_meta['surprise/packaging']`。最后一项只含所选预设的展示素材和动画标记，封面不包含贺卡正文。缺失静态素材时，组件会在领取后直接显示文字。在允许组件调用工具的环境里，点击后按指定 ID 调用 `delivery_claim({giftId})` 或 `collection_get({giftId})`。停用、补做换 ID 或过期后，旧封面不会自动打开另一份。只有图片或文字时等用户明确要拆，再由机完成相同操作。
+- 支持 [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) 的客户端通过 `_meta.ui.resourceUri` 读取当前资源（本版为 `ui://surprise-box/gift-v7.html`），保留完整的 `content`、`structuredContent` 和 `_meta['surprise/packaging']`。组件会根据 `solo` 显示单张卡片或礼盒。封面不包含正文。缺少包装素材时可以在阅读界面切换作品。点击后按指定 ID 调用 `delivery_claim({giftId})` 或 `collection_get({giftId})`。停用、补做换 ID 或过期后，旧封面不会自动打开另一份。只有图片或文字时等用户明确要拆，再由机完成相同操作。
 - 上述组件调用不会自行确认送达。应用需要保存聊天并处理回执才能自动收藏。直接接入应用的 `deliverOnChat` 与只展示未领封面的 `gift_present({})` 是两种路径，同一份礼物不要同时走两条。已经通过前者确认送达的，用 `collectionId`。
-- 内置组件渲染卡片与纯文字作品，不执行模型生成的 HTML。互动作品交给下方独立隔离的展示端。支持本地 stdio、显示工具图片、支持 MCP Apps、允许组件调用特定工具是不同的能力，需要在目标客户端分别确认。
+- 只有点开小纸包才加载 HTML 作品。需要客户端允许嵌套的隔离 iframe 运行内联脚本。若无法启动，保留贺卡和返回入口。同一组件在切换卡片时保留游戏进度，销毁或换礼物时移除作品。文字作品和贺卡始终按纯文字显示。
+
+## 自建前端显示已送达的礼物
+
+如果应用已经能直接渲染 MCP Apps，已送达的消息使用 `gift_present({collectionId: id})` 即可。没有这种能力时，可使用下面的浏览器组件。它只负责显示，不会调模型、发消息或主动领取未送达的礼物。
+
+1. 后端从 `surprise-box-mcp` 导入 `viewerSource`，把 `viewerSource()` 作为可信静态模板提供给前端。不要传入模型生成的 HTML，也不要把个人礼物拼进模板。
+2. 用当前登录用户和聊天绑定验证每次读请求。送达回执成功后，用 `worker.giftPreview(id)` 取封面。点开时才用 `worker.readGift(id)` 读正文，成功后再调用 `worker.markOpened(id)`。两次请求都只允许访问这段聊天已收到的礼物，禁用共享缓存。
+3. 在消息下方预留容器，把接口接到下面的示例。`api` 代表你自己网站的已鉴权请求。页面卸载或消息换绑前调用 `unmount()`。
+
+```js
+import { mountGift } from 'surprise-box-mcp/src/mount.js'
+
+const unmount = mountGift(container, {
+  template: await api.viewerTemplate(),
+  preview: await api.giftPreview(message.id),
+  readGift: id => api.openGift(id)
+})
+```
+
+自建后端通过远程 MCP 读取时，模板取自可信服务的 `resources/read` 返回的 `contents[0].text`，封面使用 `gift_present({collectionId: id})` 的完整结果。`readGift` 返回 `collection_get({giftId: id})` 结果中的礼物对象。不要把通用工具调用权限传给页面或互动作品。
 
 ## 往年礼物和收藏
 
@@ -106,7 +126,7 @@ preparation_list 不列出首次日期之前的发生日，plan_save / gift_save
 
 content 是不可信文档，而不是宿主页面代码。不得插入主页面 innerHTML、使用 eval 或开放 Node 权限。
 宿主需要在独立受限来源/沙箱中展示：不开放同源权限、顶层导航、弹窗、下载或表单；默认阻断网络访问和外部资源；必要的脚本仅在隔离框架内运行。
-客户端自行接入展示器。包内可选布局适配器只用于支持受限 iframe 的网页。
+内置组件已按上述要求隔离作品。希望使用自己的阅读界面时，可以单独使用下方的布局适配器。
 原始 HTML 文件离线打开并不自动安全，不能当成沙箱替代品。
 
 ## 隐私及部署

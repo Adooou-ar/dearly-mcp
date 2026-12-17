@@ -2,6 +2,7 @@ import { boxCover } from './present.js';
 export { startAutomation } from './automation.js';
 export { createApiAdapter } from './api-adapter.js';
 export { createRemoteHandler } from './remote.js';
+export { viewerSource } from './viewer.js';
 import { isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -19,7 +20,7 @@ export async function watchPreparations({databasePath, onPrepare, onError = cons
     command:process.execPath, args:[fileURLToPath(new URL('./scheduler.js',import.meta.url))],
     env:{SURPRISE_BOX_DB:databasePath}
   });
-  const client = new Client({name:'surprise-box-host',version:'0.2.1'});
+  const client = new Client({name:'surprise-box-host',version:'0.2.2'});
   let closing = false, running, requested = false, retry;
   async function call(name,args={}) {
     const result = await client.callTool({name,arguments:args});
