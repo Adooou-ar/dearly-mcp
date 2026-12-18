@@ -4,6 +4,8 @@
 
 <p align="center"><em>Something lovely is in the making.</em><br>在你不知道的时候，一份惊喜正在悄悄诞生。</p>
 
+<p align="center"><strong><a href="https://dearly-play.b2085353513.chatgpt.site/">在线试玩</a></strong> · 无需安装，在模拟聊天里约节日、调快时间、拆礼物。</p>
+
 **Dearly 让你的机提前准备礼物，在约好的日子主动来找你。** 你们在聊天里约好过圣诞节，TA 会写一张贺卡，也许还会偷偷做一棵能让你亲手装饰的圣诞树。
 
 > **TA**　圣诞快乐！树下那份系着红丝带的，是给你的。
